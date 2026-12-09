@@ -6,25 +6,27 @@ import { EASE } from "../work/_shared/chrome";
 import s from "./clients.module.css";
 
 // ===========================================================================
-// CLIENTS — who has trusted us, as a wall in a dark room with a faint haze. A
-// small lamp hangs at the top in the middle, and a fine, smooth ray comes down
-// from it. The lamp turns after the pointer, a little behind it, the way a
-// heavy lamp swings. Hover a name and smoke blooms there, behind it, lit from
-// inside — and stays there, curling slowly in place, while the name comes up
-// in its own colours. Move on and that smoke thins away where
-// it was as new smoke blooms behind the next name; the smoke never follows the
-// pointer, only the ray does. Names the light isn't on wait in the dark, pale
+// CLIENTS — who has trusted us, as a wall in a dark room full of smoke. The
+// smoke is always there, all over the wall, hanging in place and drifting
+// only very slowly, as smoke in a still room does; in the dark it's barely
+// seen. A small lamp hangs at the top in the middle and a fine, smooth ray
+// comes down from it, turning after the pointer a little behind it, the way a
+// heavy lamp swings. Where you point, the light falls on the smoke that's
+// already there and you see it, lit from inside, round the name — move on and
+// the light moves over the same smoke, which stays where it is. The name the
+// light is on comes up in its own colours; the rest wait in the dark, pale
 // outlines of themselves. Leave the room and the ray sweeps the wall on its
-// own, the smoke blooming wherever it rests (on a phone, it always does). As
-// the room comes into view the lamp comes on and the names come in, row by row.
+// own (on a phone, it always does). As the room comes into view the lamp comes
+// on and the names come in, row by row.
 //
-// The haze, the ray and the smoke are one small WebGL shader, drawn at half
-// size (it's all soft), with up to four clouds at once; the lamp itself is
-// drawn in CSS and turned toward where the ray lands. The names are two
-// layers laid one over the other, the pale and the coloured
-// (public/about/clients/colour, scripts/colour-logos.py), each name's colour
-// coming up and going with its smoke. The earlier room, the lamp and a plain
-// cone of light without the smoke, is kept in ./_archive/clients-lamp.tsx.
+// The smoke, the ray and the light are one small WebGL shader, drawn at half
+// size (it's all soft); the smoke is drawn where it is in the room, and only
+// its lighting follows the pointer. The lamp itself is drawn in CSS and turned
+// toward where the ray lands. The names are two layers laid one over the
+// other, the pale and the coloured (public/about/clients/colour,
+// scripts/colour-logos.py), each name's colour coming up as the light reaches
+// it. The earlier room, the lamp and a plain cone of light without the smoke,
+// is kept in ./_archive/clients-lamp.tsx.
 // ===========================================================================
 
 const CLIENTS = [
@@ -53,10 +55,6 @@ const CLIENTS = [
 const SCALE = 0.5; // the shader's pixels per CSS pixel
 const FOLLOW_MS = 190; // how closely the ray follows the pointer
 const RISE_MS = 1800; // the light coming up as the room comes into view
-const BLOOM_MS = 900; // smoke blooming behind a name the ray has come to rest on
-const FADE_MS = 1500; // ...and thinning away once it's moved on
-const CLOUDS = 4; // at most this many at once (the shader's)
-const DWELL_MS = 140; // how long the pointer (or the drifting ray) has to stay on a name for its smoke to bloom
 
 const VERT = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 const FRAG = `
@@ -68,7 +66,6 @@ uniform float uLampW;
 uniform float uR;
 uniform float uTime;
 uniform float uOn;
-uniform vec4 uCloud[${CLOUDS}]; // where each cloud is (px), how far it has bloomed (0-1), its own seed
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -86,11 +83,11 @@ float fbm(vec2 p) {
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   float t = uTime;
-  // the room's haze: faint and even, drifting slowly up
-  vec2 q = p / uR * 1.1;
-  vec2 w = vec2(fbm(q * 0.6 + vec2(0.0, t * 0.05)), fbm(q * 0.6 + vec2(5.2, 1.3) - vec2(t * 0.04, 0.0)));
-  float n = fbm(q + 1.2 * w + vec2(-t * 0.025, t * 0.07));
-  float haze = 0.48 + 0.52 * smoothstep(0.22, 0.78, n);
+  // the smoke: always there, where it is in the room, curling on itself and drifting only very
+  // slowly — nothing about it follows the pointer
+  vec2 q = p / uR * 1.25;
+  vec2 w = vec2(fbm(q * 0.7 + vec2(0.0, t * 0.035)), fbm(q * 0.7 + vec2(5.2, 1.3) - vec2(t * 0.028, 0.0)));
+  float smoke = smoothstep(0.28, 0.82, fbm(q * 1.3 + 1.7 * w + vec2(-t * 0.015, t * 0.03)));
 
   // the ray: fine and smooth, from the lamp's face to where it lands, widening only a little
   vec2 v = uLight - uLamp;
@@ -102,44 +99,27 @@ void main() {
   float across = abs(rel.x * dir.y - rel.y * dir.x);
   float x = across / mix(uLampW * 0.55, uR * 0.38, kk);
   float shaft = exp(-x * x * 2.6) * smoothstep(-0.02, 0.06, k) * (1.0 - smoothstep(0.8, 1.15, k));
-  float beam = shaft * mix(0.2, 0.11, kk) * mix(1.0, haze, 0.3);
-  // where it lands, only a soft touch of light: the smoke is where it came to rest
-  float dtip = length(p - uLight) / uR;
-  float tip = exp(-dtip * dtip * 7.0) * 0.12;
+  float beam = shaft * mix(0.2, 0.11, kk) * (0.75 + 0.35 * smoke);
 
-  // the smoke: a cloud behind each name the ray has rested on, lit from inside, staying where it
-  // bloomed and curling slowly in place; brightest at its heart, so the name reads in its colours
-  float cloud = 0.0;
-  float heart = 0.0;
-  for (int i = 0; i < ${CLOUDS}; i++) {
-    vec4 cl = uCloud[i];
-    if (cl.z < 0.002) continue;
-    vec2 c = p - cl.xy;
-    float d = length(c) / (uR * (0.7 + 0.3 * cl.z)); // it opens out as it blooms
-    if (d > 2.2) continue;
-    vec2 o = vec2(cl.w * 13.1, cl.w * 7.3);
-    float a = t * 0.1 + cl.w * 1.7 + (1.0 - clamp(d, 0.0, 1.0)) * 0.5;
-    vec2 r = mat2(cos(a), -sin(a), sin(a), cos(a)) * c / uR;
-    vec2 cw = vec2(fbm(r * 1.6 + o + vec2(0.0, t * 0.12)), fbm(r * 1.6 + o + vec2(3.7, 8.1) - vec2(t * 0.09, 0.0)));
-    float puff = fbm(r * 2.2 + 1.6 * cw + o + vec2(0.0, -t * 0.1));
-    cloud += exp(-d * d * 1.25) * (0.2 + 0.95 * smoothstep(0.3, 0.8, puff)) * cl.z;
-    heart += exp(-d * d * 4.5) * cl.z;
-  }
+  // where it lands, the light falls on the smoke that's there and you see it, lit from inside;
+  // brightest at its heart, so the name there reads in its colours
+  float d = length(p - uLight) / uR;
+  float reach = exp(-d * d * 1.2);
+  float lit = reach * (0.16 + 0.82 * smoke);
+  float heart = exp(-d * d * 4.5);
   // the lamp's own glow, round its face
   float dl = length(p - uLamp) / uLampW;
   float glow = exp(-dl * dl * 0.35) * 0.32;
 
   vec3 warm = vec3(0.965, 0.94, 0.9);
-  float light = min(cloud, 1.3) * 0.58 + min(heart, 1.0) * 0.36 + beam + tip + glow + 0.03 * haze * haze;
+  float light = lit * 0.62 + heart * 0.34 + beam + glow + smoke * smoke * 0.045;
   vec3 col = warm * light * uOn;
   col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) / 255.0; // no banding in the dark
   gl_FragColor = vec4(col, 1.0);
 }`;
 
 type Pt = [number, number];
-/** a cloud for the shader: where it is, how far it has bloomed (0-1), its seed */
-type Cloud = [number, number, number, number];
-type Smoke = { draw: (light: Pt, lamp: Pt, lampW: number, clouds: Cloud[], r: number, t: number, on: number) => void; size: (w: number, h: number) => void };
+type Smoke = { draw: (light: Pt, lamp: Pt, lampW: number, r: number, t: number, on: number) => void; size: (w: number, h: number) => void };
 
 /** The haze and the light, in WebGL; null where there's no WebGL (the CSS light takes over). */
 function smokeOn(canvas: HTMLCanvasElement): Smoke | null {
@@ -166,8 +146,7 @@ function smokeOn(canvas: HTMLCanvasElement): Smoke | null {
   gl.enableVertexAttribArray(at);
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
   const u = (n: string) => gl.getUniformLocation(prog, n);
-  const [uRes, uLight, uLamp, uLampW, uR, uTime, uOn, uCloud] = ["uRes", "uLight", "uLamp", "uLampW", "uR", "uTime", "uOn", "uCloud"].map(u);
-  const cloudData = new Float32Array(CLOUDS * 4);
+  const [uRes, uLight, uLamp, uLampW, uR, uTime, uOn] = ["uRes", "uLight", "uLamp", "uLampW", "uR", "uTime", "uOn"].map(u);
   return {
     size(w, h) {
       canvas.width = Math.max(1, Math.round(w * SCALE));
@@ -175,11 +154,8 @@ function smokeOn(canvas: HTMLCanvasElement): Smoke | null {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(uRes, canvas.width, canvas.height);
     },
-    draw(light, lamp, lampW, clouds, r, t, on) {
+    draw(light, lamp, lampW, r, t, on) {
       gl.uniform2f(uLight, light[0] * SCALE, light[1] * SCALE);
-      cloudData.fill(0);
-      clouds.slice(0, CLOUDS).forEach(([cx, cy, bloom, seed], i) => cloudData.set([cx * SCALE, cy * SCALE, bloom, seed], i * 4));
-      gl.uniform4fv(uCloud, cloudData);
       gl.uniform2f(uLamp, lamp[0] * SCALE, lamp[1] * SCALE);
       gl.uniform1f(uLampW, (lampW / 2) * SCALE);
       gl.uniform1f(uR, r * SCALE);
@@ -260,6 +236,7 @@ export default function Clients() {
     place();
     const refit = new ResizeObserver(place);
     refit.observe(wall);
+    pale.forEach((img) => img.addEventListener("load", place)); // measured again once each picture is in
 
     // where the ray is heading: the pointer, while it's in the room; else a slow drift over the wall
     let pointer: Pt | null = null;
@@ -280,20 +257,6 @@ export default function Clients() {
       room.addEventListener("pointermove", move, { passive: true });
       room.addEventListener("pointerleave", leave);
     }
-
-    // the smoke behind each name the ray has rested on: when it began to bloom, and when the ray
-    // left it (it thins away from there)
-    const clouds = new Map<number, { from: number; left: number | null }>();
-    let restingOn: number | null = null;
-    let onName: number | null = null; // the name under the pointer (or the drifting ray) now...
-    let onSince = 0; // ...and since when
-    const bloomOf = (c: { from: number; left: number | null }, now: number) => {
-      if (reduce) return c.left === null ? 1 : 0;
-      const up = Math.min(1, (now - c.from) / BLOOM_MS);
-      const down = c.left === null ? 1 : Math.max(0, 1 - (now - c.left) / FADE_MS);
-      const e = (v: number) => v * v * (3 - 2 * v);
-      return e(up) * e(down);
-    };
 
     let seen = true;
     const io = new IntersectionObserver(([e]) => {
@@ -321,35 +284,18 @@ export default function Clients() {
       const up = reduce ? 1 : Math.min(1, (now - t0) / RISE_MS);
       const strength = up * up * (3 - 2 * up);
 
-      // which name is hovered (or, drifting, which the ray is on): its smoke blooms once it has
-      // stayed there a moment, so passing over names on the way doesn't stir them
-      const at = pointer ?? light;
-      const under = spots.findIndex(([sx, sy], i) => Math.abs(at[0] - sx) < halves[i][0] && Math.abs(at[1] - sy) < halves[i][1]);
-      const hit = under < 0 ? null : under;
-      if (hit !== onName) [onName, onSince] = [hit, now];
-      const near = onName === null || reduce || now - onSince >= DWELL_MS ? onName : restingOn;
-      if (near !== restingOn) {
-        if (restingOn !== null) clouds.get(restingOn)!.left = now;
-        if (near !== null) {
-          // back to a name whose smoke is still thinning: it thickens again from where it is
-          const was = clouds.get(near);
-          const b = was ? bloomOf(was, now) : 0;
-          clouds.set(near, { from: now - Math.sqrt(b) * BLOOM_MS, left: null });
+      // each name in its colours as the light reaches it, its pale outline giving way
+      spots.forEach(([sx, sy], i) => {
+        const e = Math.hypot((light[0] - sx) / halves[i][0], (light[1] - sy) / halves[i][1]);
+        const c = (1 - Math.min(1, Math.max(0, (e - 0.75) / 0.85))) * strength;
+        const v = (c * c * (3 - 2 * c)).toFixed(3);
+        if (colour[i].style.opacity !== v) {
+          colour[i].style.opacity = v;
+          pale[i].style.opacity = (1 - Number(v)).toFixed(3);
         }
-        restingOn = near;
-      }
-      const live: Cloud[] = [];
-      for (const [i, c] of clouds) {
-        const b = bloomOf(c, now);
-        // each name in its colours as far as its smoke has bloomed, its pale outline giving way
-        colour[i].style.opacity = (b * strength).toFixed(3);
-        pale[i].style.opacity = (1 - b * strength).toFixed(3);
-        if (b <= 0 && c.left !== null) clouds.delete(i);
-        else live.push([spots[i][0], spots[i][1], b, (i * 0.618) % 1]);
-      }
-      live.sort((x, y) => y[2] - x[2]);
+      });
 
-      smoke?.draw(light, lamp, lampW, live, r, reduce ? 0 : t, strength);
+      smoke?.draw(light, lamp, lampW, r, reduce ? 0 : t, strength);
       // the lamp turned toward where its ray lands
       const tilt = (-Math.atan2(light[0] - lamp[0], light[1] - lamp[1]) * 180) / Math.PI;
       rig.style.transform = `rotate(${tilt.toFixed(2)}deg)`;
@@ -371,6 +317,7 @@ export default function Clients() {
       cancelAnimationFrame(raf);
       ro.disconnect();
       refit.disconnect();
+      pale.forEach((img) => img.removeEventListener("load", place));
       io.disconnect();
       room.removeEventListener("pointermove", move);
       room.removeEventListener("pointerleave", leave);
