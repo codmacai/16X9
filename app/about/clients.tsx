@@ -7,20 +7,23 @@ import s from "./clients.module.css";
 
 // ===========================================================================
 // CLIENTS — who has trusted us, as a wall in a dark room full of haze. A
-// light moves through the smoke after the pointer, a little behind it the way
-// a light carried through a room is, its glow catching the smoke round it and
-// a fainter wake trailing where it's been. Where it falls on the wall the
-// wall is lit, and the names there come up in their own colours; outside it
-// they wait in the dark, pale outlines of themselves. Leave the room and the
-// light drifts across the wall on its own (on a phone, it always does).
-// As the room comes into view the light comes up and the names come in, row
-// by row.
+// small lamp hangs at the top in the middle, and its beam comes down through
+// the smoke — a shaft you can see, widening as it falls, the haze drifting
+// through it. The lamp turns after the pointer, a little behind it, the way a
+// heavy lamp swings, and where its beam lands on the wall the wall is lit and
+// the names there come up in their own colours; outside it they wait in the
+// dark, pale outlines of themselves. A fainter glow trails where the light has
+// just been. Leave the room and the beam sweeps the wall on its own (on a
+// phone, it always does). As the room comes into view the lamp comes on and
+// the names come in, row by row.
 //
-// The smoke and the light are one small WebGL shader, drawn at half size (it's
-// all soft); the names are two layers laid one over the other, the pale and
-// the coloured (public/about/clients/colour, scripts/colour-logos.py), the
-// coloured one shown only inside the light through a mask that moves with it.
-// The old room, with its hanging lamp, is kept in ./_archive/clients-lamp.tsx.
+// The smoke, the beam and the light on the wall are one small WebGL shader,
+// drawn at half size (it's all soft); the lamp itself is drawn in CSS and
+// turned toward where the beam lands. The names are two layers laid one over
+// the other, the pale and the coloured (public/about/clients/colour,
+// scripts/colour-logos.py), the coloured one shown only inside the light
+// through a mask that moves with it. The earlier room, the lamp and a plain
+// cone of light without the smoke, is kept in ./_archive/clients-lamp.tsx.
 // ===========================================================================
 
 const CLIENTS = [
@@ -57,6 +60,8 @@ precision mediump float;
 uniform vec2 uRes;
 uniform vec2 uLight;
 uniform vec2 uTrail;
+uniform vec2 uLamp;
+uniform float uLampW;
 uniform float uR;
 uniform float uTime;
 uniform float uOn;
@@ -91,13 +96,29 @@ void main() {
   float wake = exp(-dt * dt * 0.8);
   float air = (halo * 0.6 + wake * 0.35) * smoothstep(0.28, 0.9, smoke);
 
+  // the beam: from the lamp's face down to where it lands, widening as it falls, seen in the haze
+  vec2 v = uLight - uLamp;
+  float len = max(length(v), 1.0);
+  vec2 dir = v / len;
+  vec2 rel = p - uLamp;
+  float k = dot(rel, dir) / len; // 0 at the lamp, 1 where it lands
+  float across = abs(rel.x * dir.y - rel.y * dir.x);
+  float width = mix(uLampW, uR * 0.8, clamp(k, 0.0, 1.2));
+  float shaft = smoothstep(1.0, 0.2, across / width) * smoothstep(-0.01, 0.05, k) * (1.0 - smoothstep(0.9, 1.25, k));
+  float haze = 0.3 + 0.9 * smoothstep(0.3, 0.85, smoke);
+  float beam = shaft * haze * mix(0.4, 0.16, clamp(k, 0.0, 1.0));
+  // the lamp's own glow, round its face
+  float dl = length(p - uLamp) / uLampW;
+  float glow = exp(-dl * dl * 0.35) * 0.45;
+
   vec3 warm = vec3(0.965, 0.94, 0.9);
-  vec3 col = warm * (pool * (0.62 + 0.22 * smoke) + air * 0.4 + smoke * 0.03) * uOn;
+  vec3 col = warm * (pool * (0.62 + 0.22 * smoke) + air * 0.32 + beam + glow + smoke * 0.03) * uOn;
   col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) / 255.0; // no banding in the dark
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-type Smoke = { draw: (light: [number, number], trail: [number, number], r: number, t: number, on: number) => void; size: (w: number, h: number) => void };
+type Pt = [number, number];
+type Smoke = { draw: (light: Pt, trail: Pt, lamp: Pt, lampW: number, r: number, t: number, on: number) => void; size: (w: number, h: number) => void };
 
 /** The haze and the light, in WebGL; null where there's no WebGL (the CSS light takes over). */
 function smokeOn(canvas: HTMLCanvasElement): Smoke | null {
@@ -124,7 +145,7 @@ function smokeOn(canvas: HTMLCanvasElement): Smoke | null {
   gl.enableVertexAttribArray(at);
   gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
   const u = (n: string) => gl.getUniformLocation(prog, n);
-  const [uRes, uLight, uTrail, uR, uTime, uOn] = ["uRes", "uLight", "uTrail", "uR", "uTime", "uOn"].map(u);
+  const [uRes, uLight, uTrail, uLamp, uLampW, uR, uTime, uOn] = ["uRes", "uLight", "uTrail", "uLamp", "uLampW", "uR", "uTime", "uOn"].map(u);
   return {
     size(w, h) {
       canvas.width = Math.max(1, Math.round(w * SCALE));
@@ -132,9 +153,11 @@ function smokeOn(canvas: HTMLCanvasElement): Smoke | null {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(uRes, canvas.width, canvas.height);
     },
-    draw(light, trail, r, t, on) {
+    draw(light, trail, lamp, lampW, r, t, on) {
       gl.uniform2f(uLight, light[0] * SCALE, light[1] * SCALE);
       gl.uniform2f(uTrail, trail[0] * SCALE, trail[1] * SCALE);
+      gl.uniform2f(uLamp, lamp[0] * SCALE, lamp[1] * SCALE);
+      gl.uniform1f(uLampW, (lampW / 2) * SCALE);
       gl.uniform1f(uR, r * SCALE);
       gl.uniform1f(uTime, t);
       gl.uniform1f(uOn, on);
@@ -174,13 +197,15 @@ export default function Clients() {
   const ref = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wallRef = useRef<HTMLDivElement>(null);
+  const rigRef = useRef<HTMLDivElement>(null); // the lamp: where it hangs, and turns
   const on = useInView(ref, { once: true, amount: 0.35 });
 
   useEffect(() => {
     const room = ref.current;
     const canvas = canvasRef.current;
     const wall = wallRef.current;
-    if (!room || !canvas || !wall || !on) return;
+    const rig = rigRef.current;
+    if (!room || !canvas || !wall || !rig || !on) return;
     const smoke = smokeOn(canvas);
     if (!smoke) room.classList.add(s.noGl);
 
@@ -233,7 +258,11 @@ export default function Clients() {
       const dt = Math.min(64, now - last);
       last = now;
       const t = (now - t0) / 1000;
-      const goal = pointer ?? (reduce ? start : drift(t));
+      // the lamp's face, and where its beam is heading (never above it: it only turns so far)
+      const lamp: Pt = [w / 2, rig.offsetTop + 7];
+      const lampW = (rig.firstElementChild as HTMLElement | null)?.offsetWidth ?? 100;
+      const aim = pointer ?? (reduce ? start : drift(t));
+      const goal: Pt = [aim[0], Math.max(lamp[1] + 160, aim[1])];
       const k = reduce ? 1 : 1 - Math.exp(-dt / FOLLOW_MS);
       const kt = reduce ? 1 : 1 - Math.exp(-dt / TRAIL_MS);
       light[0] += (goal[0] - light[0]) * k;
@@ -243,7 +272,11 @@ export default function Clients() {
       const up = reduce ? 1 : Math.min(1, (now - t0) / RISE_MS);
       const strength = up * up * (3 - 2 * up);
 
-      smoke?.draw(light, trail, r, reduce ? 0 : t, strength);
+      smoke?.draw(light, trail, lamp, lampW, r, reduce ? 0 : t, strength);
+      // the lamp turned toward where its beam lands
+      const tilt = (-Math.atan2(light[0] - lamp[0], light[1] - lamp[1]) * 180) / Math.PI;
+      rig.style.transform = `rotate(${tilt.toFixed(2)}deg)`;
+      rig.parentElement!.style.opacity = strength.toFixed(3);
       // the names in their colours inside the light, pale outside it
       room.style.setProperty("--lx", `${light[0].toFixed(1)}px`);
       room.style.setProperty("--ly", `${light[1].toFixed(1)}px`);
@@ -274,6 +307,13 @@ export default function Clients() {
     <section ref={ref} id="clients" className={s.room} aria-labelledby="clients-title">
       <canvas ref={canvasRef} className={s.smoke} aria-hidden="true" />
       <span className={s.pool} aria-hidden="true" />
+      {/* the lamp, hanging at the top: its stem stays, the lamp turns */}
+      <div className={s.lamp} aria-hidden="true">
+        <span className={s.stem} />
+        <div ref={rigRef} className={s.rig}>
+          <span className={s.box} />
+        </div>
+      </div>
 
       <div className={s.head}>
         <motion.p

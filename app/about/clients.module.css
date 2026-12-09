@@ -1,5 +1,5 @@
-/* CLIENTS — a dark room full of haze: a light moving through the smoke after the pointer, the names
-   in their own colours where it falls (clients.tsx) */
+/* CLIENTS — a dark room full of haze: a lamp at the top, its beam through the smoke turning after the
+   pointer, the names in their own colours where it lands (clients.tsx) */
 
 .room {
   --lx: 50%;
@@ -36,6 +36,62 @@
   inset: 0;
   background: radial-gradient(circle 240px at var(--lx) var(--ly), rgb(246 240 230 / 0.86), rgb(246 240 230 / 0.12) 70%, transparent);
   pointer-events: none;
+}
+
+/* ---- the lamp: it hangs at the top in the middle, from a fine stem, and turns ---- */
+.lamp {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* what it hangs from: a fine stem down from the ceiling, which stays */
+.stem {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 1px;
+  height: calc(var(--band) + 34px);
+  margin-left: -0.5px;
+  background: linear-gradient(rgb(247 242 238 / 0), rgb(247 242 238 / 0.3));
+}
+
+/* the point it turns about, just under the band */
+.rig {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--band) + 34px);
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+
+/* the lamp: a small dark housing with a lit face along its foot (the beam leaves it this wide) */
+.box {
+  position: absolute;
+  left: calc(clamp(84px, 7.5vw, 124px) / -2);
+  top: -8px;
+  width: clamp(84px, 7.5vw, 124px);
+  height: 15px;
+  border-radius: 4px 4px 1px 1px;
+  background: linear-gradient(#2b2b2b, #121212);
+  box-shadow: inset 0 1px 0 rgb(247 242 238 / 0.08);
+}
+
+.box::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: -2px;
+  height: 3px;
+  border-radius: 0 0 2px 2px;
+  background: var(--paper);
+  box-shadow:
+    0 0 12px 3px rgb(247 242 238 / 0.6),
+    0 0 46px 10px rgb(247 242 238 / 0.16);
 }
 
 /* ---- the words ---- */
