@@ -12,21 +12,21 @@ import s from "./clients.module.css";
 // seen. A small lamp hangs at the top in the middle and a fine, smooth ray
 // comes down from it, turning after the pointer a little behind it, the way a
 // heavy lamp swings. Where you point, the light falls on the smoke that's
-// already there and you see it, lit from inside, round the name — move on and
-// the light moves over the same smoke, which stays where it is. The name the
-// light is on comes up in its own colours; the rest wait in the dark, pale
-// outlines of themselves. Leave the room and the ray sweeps the wall on its
-// own (on a phone, it always does). As the room comes into view the lamp comes
-// on and the names come in, row by row.
+// already there and you see it, lit from inside — move on and the light moves
+// over the same smoke, which stays where it is. Every name within the light's
+// reach comes up in its own colours — fully near its middle, less toward its
+// edge; the rest wait in the dark as clear outlines of themselves. Leave the
+// room and the ray sweeps the wall on its own (on a phone, it always does). As
+// the room comes into view the lamp comes on and the names come in, row by row.
 //
 // The smoke, the ray and the light are one small WebGL shader, drawn at half
 // size (it's all soft); the smoke is drawn where it is in the room, and only
 // its lighting follows the pointer. The lamp itself is drawn in CSS and turned
 // toward where the ray lands. The names are two layers laid one over the
 // other, the pale and the coloured (public/about/clients/colour,
-// scripts/colour-logos.py), each name's colour coming up as the light reaches
-// it. The earlier room, the lamp and a plain cone of light without the smoke,
-// is kept in ./_archive/clients-lamp.tsx.
+// scripts/colour-logos.py), the coloured one shown through a soft round mask
+// the size of the light, moving with it. The earlier room, the lamp and a plain
+// cone of light without the smoke, is kept in ./_archive/clients-lamp.tsx.
 // ===========================================================================
 
 const CLIENTS = [
@@ -86,8 +86,8 @@ void main() {
   // the smoke: always there, where it is in the room, curling on itself and drifting only very
   // slowly — nothing about it follows the pointer
   vec2 q = p / uR * 1.25;
-  vec2 w = vec2(fbm(q * 0.7 + vec2(0.0, t * 0.035)), fbm(q * 0.7 + vec2(5.2, 1.3) - vec2(t * 0.028, 0.0)));
-  float smoke = smoothstep(0.28, 0.82, fbm(q * 1.3 + 1.7 * w + vec2(-t * 0.015, t * 0.03)));
+  vec2 w = vec2(fbm(q * 0.7 + vec2(0.0, t * 0.05)), fbm(q * 0.7 + vec2(5.2, 1.3) - vec2(t * 0.04, 0.0)));
+  float smoke = smoothstep(0.28, 0.82, fbm(q * 1.3 + 1.7 * w + vec2(-t * 0.022, t * 0.045)));
 
   // the ray: fine and smooth, from the lamp's face to where it lands, widening only a little
   vec2 v = uLight - uLamp;
@@ -101,25 +101,28 @@ void main() {
   float shaft = exp(-x * x * 2.6) * smoothstep(-0.02, 0.06, k) * (1.0 - smoothstep(0.8, 1.15, k));
   float beam = shaft * mix(0.2, 0.11, kk) * (0.75 + 0.35 * smoke);
 
-  // where it lands, the light falls on the smoke that's there and you see it, lit from inside;
-  // brightest at its heart, so the name there reads in its colours
+  // where it lands, the light falls on the smoke that's there and you see it, lit from inside; the
+  // light itself is even enough under the smoke that every name in it reads in its colours
   float d = length(p - uLight) / uR;
   float reach = exp(-d * d * 1.2);
-  float lit = reach * (0.16 + 0.82 * smoke);
-  float heart = exp(-d * d * 4.5);
+  float lit = reach * (0.34 + 0.66 * smoke);
+  float heart = exp(-d * d * 2.4);
   // the lamp's own glow, round its face
   float dl = length(p - uLamp) / uLampW;
   float glow = exp(-dl * dl * 0.35) * 0.32;
 
   vec3 warm = vec3(0.965, 0.94, 0.9);
-  float light = lit * 0.62 + heart * 0.34 + beam + glow + smoke * smoke * 0.045;
+  float light = lit * 0.6 + heart * 0.36 + beam + glow + smoke * smoke * 0.045;
   vec3 col = warm * light * uOn;
   col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) / 255.0; // no banding in the dark
   gl_FragColor = vec4(col, 1.0);
 }`;
 
 type Pt = [number, number];
-type Smoke = { draw: (light: Pt, lamp: Pt, lampW: number, r: number, t: number, on: number) => void; size: (w: number, h: number) => void };
+type Smoke = {
+  draw: (light: Pt, lamp: Pt, lampW: number, r: number, t: number, on: number) => void;
+  size: (w: number, h: number) => void;
+};
 
 /** The haze and the light, in WebGL; null where there's no WebGL (the CSS light takes over). */
 function smokeOn(canvas: HTMLCanvasElement): Smoke | null {
@@ -215,28 +218,12 @@ export default function Clients() {
     const fit = () => {
       w = room.clientWidth;
       h = room.clientHeight;
-      r = Math.max(130, Math.min(230, w * 0.13));
+      r = Math.max(150, Math.min(270, w * 0.155));
       smoke?.size(w, h);
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(room);
-
-    // the names: where each sits in the room, how far either way of its middle counts as on it,
-    // and its pale and coloured pictures
-    const pale = [...wall.querySelectorAll<HTMLImageElement>(`.${s.pale} img`)];
-    const colour = [...wall.querySelectorAll<HTMLImageElement>(`.${s.colour} img`)];
-    let spots: Pt[] = [];
-    let halves: Pt[] = [];
-    const place = () => {
-      const lis = pale.map((img) => img.parentElement as HTMLElement);
-      spots = lis.map((li) => [wall.offsetLeft + li.offsetLeft + li.offsetWidth / 2, wall.offsetTop + li.offsetTop + li.offsetHeight / 2]);
-      halves = pale.map((img) => [Math.max(50, img.offsetWidth / 2) + 14, Math.max(26, img.offsetHeight / 2) + 14]);
-    };
-    place();
-    const refit = new ResizeObserver(place);
-    refit.observe(wall);
-    pale.forEach((img) => img.addEventListener("load", place)); // measured again once each picture is in
 
     // where the ray is heading: the pointer, while it's in the room; else a slow drift over the wall
     let pointer: Pt | null = null;
@@ -284,25 +271,18 @@ export default function Clients() {
       const up = reduce ? 1 : Math.min(1, (now - t0) / RISE_MS);
       const strength = up * up * (3 - 2 * up);
 
-      // each name in its colours as the light reaches it, its pale outline giving way
-      spots.forEach(([sx, sy], i) => {
-        const e = Math.hypot((light[0] - sx) / halves[i][0], (light[1] - sy) / halves[i][1]);
-        const c = (1 - Math.min(1, Math.max(0, (e - 0.75) / 0.85))) * strength;
-        const v = (c * c * (3 - 2 * c)).toFixed(3);
-        if (colour[i].style.opacity !== v) {
-          colour[i].style.opacity = v;
-          pale[i].style.opacity = (1 - Number(v)).toFixed(3);
-        }
-      });
-
       smoke?.draw(light, lamp, lampW, r, reduce ? 0 : t, strength);
       // the lamp turned toward where its ray lands
       const tilt = (-Math.atan2(light[0] - lamp[0], light[1] - lamp[1]) * 180) / Math.PI;
       rig.style.transform = `rotate(${tilt.toFixed(2)}deg)`;
       rig.parentElement!.style.opacity = strength.toFixed(3);
-      // (without WebGL, a plain light follows the ray)
+      // the names in their colours within the light's reach, fully near its middle and less toward its
+      // edge (and, without WebGL, a plain light following the ray)
       room.style.setProperty("--lx", `${light[0].toFixed(1)}px`);
       room.style.setProperty("--ly", `${light[1].toFixed(1)}px`);
+      wall.style.setProperty("--lx", `${(light[0] - wall.offsetLeft).toFixed(1)}px`);
+      wall.style.setProperty("--ly", `${(light[1] - wall.offsetTop).toFixed(1)}px`);
+      wall.style.setProperty("--r", `${(r * strength).toFixed(1)}px`);
 
     // still: draw again only when the pointer moves; else every frame while the room is on screen
       if (seen && !(reduce && !pointer)) raf = requestAnimationFrame(frame);
@@ -316,8 +296,6 @@ export default function Clients() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
-      refit.disconnect();
-      pale.forEach((img) => img.removeEventListener("load", place));
       io.disconnect();
       room.removeEventListener("pointermove", move);
       room.removeEventListener("pointerleave", leave);

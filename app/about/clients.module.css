@@ -145,6 +145,9 @@
 
 /* ---- the wall of names: the pale layer, and the coloured one laid exactly over it ---- */
 .wall {
+  --lx: -9999px;
+  --ly: -9999px;
+  --r: 0px;
   position: relative;
   max-width: 1280px;
   margin: 0 auto;
@@ -173,20 +176,17 @@
   object-fit: contain;
 }
 
-/* in the dark: pale outlines (each giving way as its smoke blooms) */
+/* in the dark: clear outlines, every name readable (under the colours, where the light is) */
 .pale {
-  opacity: 0.22;
+  opacity: 0.5;
 }
 
-/* in the light: their own colours, each coming up with the smoke behind it */
+/* in the light: their own colours, everywhere within its reach, its edge soft */
 .colour {
   position: absolute;
   inset: 0;
+  mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 0, #000 calc(var(--r) * 0.74), transparent calc(var(--r) * 0.94));
   pointer-events: none;
-}
-
-.colour img {
-  opacity: 0;
 }
 
 /* fine film grain over the room */
