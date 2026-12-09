@@ -17,7 +17,8 @@ import styles from "./hero2.module.css";
 const HOLD_MS = 4000;
 /** how long a scroll takes, the last of the three included (.dspReel) */
 const MOVE_MS = 1700;
-const WHO = ACCOUNTS.filter((a) => !a.handle.startsWith("demo-"));
+// the real accounts with reels and a logo to show on the screens
+const WHO = ACCOUNTS.filter((a) => !a.handle.startsWith("demo-") && a.logo && a.reels?.length);
 const DISPLAYS = [-1, 0, 1];
 const stillOf = (src: string) => src.replace(/\/([^/]+)\.mp4$/i, "/stills/$1.webp");
 const mod = (a: number, n: number) => ((a % n) + n) % n;

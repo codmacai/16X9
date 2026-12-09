@@ -243,8 +243,9 @@ export type Account = {
   handle: string;
   followers: string;
   posts: number;
-  /** the brand's logo (its Instagram picture; cut from a screenshot for now, swap in the real file) */
-  logo: string;
+  /** the brand's logo (its Instagram picture; cut from a screenshot for now, swap in the real file).
+   *  Without one, the account shows its name until its live feed loads. */
+  logo?: string;
   /** its reels, played in its frame when pointed at. Stand-ins for now: drop the account's real
    *  reel files (vertical MP4s) in /public/work/reels/<handle>/ and list them here. */
   reels?: Reel[];
@@ -273,6 +274,9 @@ const standIn = (...n: number[]): Reel[] =>
 const ig = (...r: ([string, string] | [string, string, number])[]): Reel[] => r.map(([id, views, ar]) => ({ ig: id, views, ar }));
 export const reelEmbed = (id: string) => `https://www.instagram.com/reel/${id}/embed/`;
 export const reelLink = (id: string) => `https://www.instagram.com/reel/${id}/`;
+/** An account's live feed, as Instagram embeds a profile: its picture, name and counts, and a grid of
+ *  its latest posts, read from Instagram each time the page is opened. */
+export const profileEmbed = (handle: string) => `https://www.instagram.com/${handle}/embed/`;
 
 export const ACCOUNTS: Account[] = [
   { name: "DED Cafe", handle: "ded_cafe", followers: "23K", posts: 670, logo: "/work/accounts/ded_cafe.webp", reels: ig(
@@ -286,6 +290,9 @@ export const ACCOUNTS: Account[] = [
   { name: "Amer Lounge", handle: "amerlounge", followers: "10K", posts: 148, logo: "/work/accounts/amerlounge.webp", reels: standIn(5, 9, 14, 1, 6, 10, 15, 3, 8) },
   { name: "Business Lounge", handle: "businesslounge.ae", followers: "8,508", posts: 309, logo: "/work/accounts/businesslounge.webp", reels: standIn(8, 12, 4, 15, 2, 7, 11, 13, 6) },
   { name: "Business Avenue", handle: "businessavenue.ae", followers: "7,309", posts: 99, logo: "/work/accounts/businessavenue.webp", reels: standIn(6, 10, 13, 2, 4, 9, 1, 14, 7) },
+  // the newest two: shown by their live feed; add their counts and logos as for the others
+  { name: "By Together Events", handle: "bytogetherevents", followers: "", posts: 0 },
+  { name: "Dlish", handle: "dlish.ae", followers: "", posts: 0 },
   // demo accounts for now, under the logos of brands the studio has made films for (their own
   // profile pictures, drawn from the logo files) — replace each with a real account we run
   ...([

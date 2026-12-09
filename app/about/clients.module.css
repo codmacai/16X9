@@ -1,105 +1,41 @@
-/* CLIENTS — a dark room: one light at the top, its beam turning after the pointer */
+/* CLIENTS — a dark room full of haze: a light moving through the smoke after the pointer, the names
+   in their own colours where it falls (clients.tsx) */
 
 .room {
+  --lx: 50%;
+  --ly: 60%;
   position: relative;
   z-index: 2;
   min-height: 100svh;
-  padding: calc(var(--band) + clamp(80px, 14vh, 150px)) var(--ui) clamp(90px, 16vh, 170px);
+  padding: calc(var(--band) + clamp(70px, 12vh, 140px)) var(--ui) clamp(90px, 16vh, 170px);
   overflow: hidden;
   background: #000;
   color: var(--paper);
+  isolation: isolate;
 }
 
-/* ---- the light: it hangs at the top in the middle; its beam turns ---- */
-
-.light {
+/* the haze and the light (WebGL), stretched over the room from half size */
+.smoke {
   position: absolute;
+  z-index: -1;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-/* the rig: a point just under the band, in the middle, that the light box
-   and its beam turn about together */
-.rig {
-  --lw: clamp(84px, 7.5vw, 124px); /* the light box's width: the beam leaves it this wide */
-  position: absolute;
-  left: 50%;
-  top: calc(var(--band) + 34px);
-  width: 0;
-  height: 0;
-  will-change: transform;
+/* without WebGL: a soft light, no smoke */
+.pool {
+  display: none;
 }
 
-/* what it hangs from: a fine stem down from the ceiling, which stays */
-.stem {
+.noGl .pool {
+  display: block;
   position: absolute;
-  left: 50%;
-  top: 0;
-  width: 1px;
-  height: calc(var(--band) + 34px);
-  margin-left: -0.5px;
-  background: linear-gradient(rgb(247 242 238 / 0), rgb(247 242 238 / 0.3));
-}
-
-/* the light box: a small dark housing with a lit face along its foot, hinged
-   on the stem at its middle */
-.box {
-  position: absolute;
-  left: calc(var(--lw) / -2);
-  top: -8px;
-  width: var(--lw);
-  height: 15px;
-  border-radius: 4px 4px 1px 1px;
-  background: linear-gradient(#2b2b2b, #121212);
-  box-shadow: inset 0 1px 0 rgb(247 242 238 / 0.08);
-}
-
-.box::after {
-  content: "";
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  bottom: -2px;
-  height: 3px;
-  border-radius: 0 0 2px 2px;
-  background: var(--paper);
-  box-shadow:
-    0 0 12px 3px rgb(247 242 238 / 0.6),
-    0 0 46px 10px rgb(247 242 238 / 0.16);
-}
-
-/* the beam: it leaves the box's face as wide as the box and cones out, soft,
-   fading into the dark with distance (the fade is the room's own black laid
-   over it). Its point would be above the box, so the cone starts box-wide. */
-.beam {
-  position: absolute;
-  left: 0;
-  top: 8px;
-  height: 130vh;
-  aspect-ratio: 0.95;
-  translate: -50% 0;
-  background:
-    linear-gradient(to bottom, rgb(0 0 0 / 0) 16%, rgb(0 0 0 / 0.42) 58%, #000 96%),
-    radial-gradient(ellipse calc(var(--lw) * 0.9) 130px at 50% 0%, rgb(247 242 238 / 0.2), rgb(247 242 238 / 0)),
-    conic-gradient(
-      from 156deg at 50% calc(var(--lw) * -1.5),
-      rgb(247 242 238 / 0) 0deg,
-      rgb(247 242 238 / 0.08) 12deg,
-      rgb(247 242 238 / 0.17) 24deg,
-      rgb(247 242 238 / 0.08) 36deg,
-      rgb(247 242 238 / 0) 48deg
-    );
-}
-
-/* a soft glow round the light, which stays as it turns */
-.glow {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--band) + 42px);
-  width: 420px;
-  height: 240px;
-  translate: -50% -50%;
-  background: radial-gradient(closest-side, rgb(247 242 238 / 0.16), rgb(247 242 238 / 0.04) 55%, transparent);
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle 240px at var(--lx) var(--ly), rgb(246 240 230 / 0.86), rgb(246 240 230 / 0.12) 70%, transparent);
+  pointer-events: none;
 }
 
 /* ---- the words ---- */
@@ -107,6 +43,7 @@
   position: relative;
   text-align: center;
   margin-bottom: clamp(56px, 11vh, 120px);
+  pointer-events: none;
 }
 
 .label {
@@ -123,6 +60,8 @@
   line-height: 0.95;
   letter-spacing: -0.025em;
   text-transform: uppercase;
+  /* the words stay readable when the light passes behind them */
+  mix-blend-mode: difference;
 }
 
 .mask {
@@ -135,8 +74,22 @@
   display: block;
 }
 
-/* ---- the wall of names ---- */
+.hint {
+  margin: 22px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+@media (hover: none) {
+  .hint {
+    display: none;
+  }
+}
+
+/* ---- the wall of names: the pale layer, and the coloured one laid exactly over it ---- */
 .wall {
+  --r: 0px;
   position: relative;
   max-width: 1280px;
   margin: 0 auto;
@@ -165,18 +118,18 @@
   object-fit: contain;
 }
 
-/* each name in the dark, and its lit copy over it (lit as the beam falls on it) */
-.name img {
-  grid-area: 1 / 1;
+/* in the dark: pale outlines, gone where the light is */
+.pale {
+  opacity: 0.22;
+  mask-image: radial-gradient(circle at var(--lx) var(--ly), transparent 0, transparent calc(var(--r) * 0.3), #000 calc(var(--r) * 0.95));
 }
 
-.dark {
-  opacity: 0.2;
-}
-
-.lit {
-  opacity: 0;
-  will-change: opacity;
+/* in the light: their own colours, only where it falls */
+.colour {
+  position: absolute;
+  inset: 0;
+  mask-image: radial-gradient(circle at var(--lx) var(--ly), #000 0, #000 calc(var(--r) * 0.3), transparent calc(var(--r) * 0.95));
+  pointer-events: none;
 }
 
 /* fine film grain over the room */

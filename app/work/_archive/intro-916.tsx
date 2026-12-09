@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useSpring, type Variants } from "framer-motion";
-import { EASE_CINE } from "./_shared/chrome";
-import { stillFor, WORKS_9X16 } from "./_shared/data";
-import { startMuted } from "./brand-shared";
+import { EASE_CINE } from "../_shared/chrome";
+import { stillFor, WORKS_9X16 } from "../_shared/data";
+import { startMuted } from "../brand-shared";
 import s from "./intro.module.css";
 
 // ===========================================================================
