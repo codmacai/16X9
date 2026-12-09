@@ -2,8 +2,8 @@
    lit a warm white, in ink: "Service" and a 9:16 frame at its head, the name large and light, a few
    sentences and everything it includes. As wide as the accounts' row above. A card opens from a line as
    it comes into view (.on); pointed at, it lifts and the frame's corners close round it.
-   Stacked (.stack, the default): one above another, each holding near the top as the next slides up
-   over it. In a row (.row3, ?services=row): three across. */
+   In a row (.row3, the default): three across. Stacked (.stack, ?services=stack): one above another,
+   each holding near the top as the next slides up over it. */
 
 .services {
   --cine: cubic-bezier(0.76, 0, 0.24, 1);

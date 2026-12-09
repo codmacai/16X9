@@ -17,21 +17,21 @@ import s from "./services.module.css";
 // its words coming up after; pointed at, it lifts a little and the frame's
 // corners close round it. In one of two layouts:
 //
-// Stacked (the default): one above another, the full width, its name on the
+// In a row (the default): three across, two rows, each card its name over
+// its words.
+//
+// Stacked (?services=stack): one above another, the full width, its name on the
 // left and its words on the right. As the page scrolls each card holds near
 // the top of the screen and the next slides up over it, the ones beneath
 // settling back a little, so they stack like a deck. (On a phone, or a screen
 // too short for a card, they simply follow one another.)
-//
-// In a row (?services=row): three across, two rows, each card its name over
-// its words.
 // ===========================================================================
 
 const N = SERVICES_9X16.length;
 const SETTLE = 0.035; // how far a card settles back for each card stacked over it
 
 export default function Services916({ reduce }: { reduce: boolean }) {
-  const row = useSearchParams().get("services") === "row";
+  const row = useSearchParams().get("services") !== "stack";
   const listRef = useRef<HTMLDivElement>(null);
   // the stack's progress: 0 as the first card holds, 1 as the last arrives over it
   const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 0.15", "end 0.95"] });
