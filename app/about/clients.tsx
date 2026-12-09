@@ -82,37 +82,40 @@ float fbm(vec2 p) {
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   float t = uTime;
-  // the haze: rising slowly and curling on itself
-  vec2 q = p / uR * 1.3;
-  vec2 w = vec2(fbm(q + vec2(0.0, t * 0.07)), fbm(q + vec2(5.2, 1.3) - vec2(t * 0.05, 0.0)));
-  float smoke = fbm(q * 0.85 + 1.9 * w + vec2(-t * 0.03, t * 0.09));
+  // the haze: fine and even through the whole room, drifting slowly up and curling on itself —
+  // never empty, never in clots, so the beam and the light it lands in are seen through the same air
+  vec2 q = p / uR * 1.1;
+  vec2 w = vec2(fbm(q * 0.6 + vec2(0.0, t * 0.05)), fbm(q * 0.6 + vec2(5.2, 1.3) - vec2(t * 0.04, 0.0)));
+  float n = fbm(q + 1.2 * w + vec2(-t * 0.025, t * 0.07));
+  float haze = 0.48 + 0.52 * smoothstep(0.22, 0.78, n);
 
-  // where the light falls on the wall: a soft pool, its edge broken by the smoke
-  float d = length(p - uLight) / uR;
-  float pool = 1.0 - smoothstep(0.3, 1.05, d + (smoke - 0.5) * 0.4);
-  // the light in the air: its glow through the smoke round it, and its wake
-  float halo = exp(-d * d * 0.5);
-  float dt = length(p - uTrail) / uR;
-  float wake = exp(-dt * dt * 0.8);
-  float air = (halo * 0.6 + wake * 0.35) * smoothstep(0.28, 0.9, smoke);
-
-  // the beam: from the lamp's face down to where it lands, widening as it falls, seen in the haze
+  // the beam: from the lamp's face down to where it lands, widening as it falls, its edges soft
   vec2 v = uLight - uLamp;
   float len = max(length(v), 1.0);
   vec2 dir = v / len;
   vec2 rel = p - uLamp;
   float k = dot(rel, dir) / len; // 0 at the lamp, 1 where it lands
+  float kk = clamp(k, 0.0, 1.0);
   float across = abs(rel.x * dir.y - rel.y * dir.x);
-  float width = mix(uLampW, uR * 0.8, clamp(k, 0.0, 1.2));
-  float shaft = smoothstep(1.0, 0.2, across / width) * smoothstep(-0.01, 0.05, k) * (1.0 - smoothstep(0.9, 1.25, k));
-  float haze = 0.3 + 0.9 * smoothstep(0.3, 0.85, smoke);
-  float beam = shaft * haze * mix(0.4, 0.16, clamp(k, 0.0, 1.0));
+  float x = across / mix(uLampW * 0.9, uR, kk);
+  // it runs on into the light it lands in, and fades there, so the two are one light
+  float shaft = exp(-x * x * 2.2) * smoothstep(-0.02, 0.06, k) * (1.0 - smoothstep(0.9, 1.4, k));
+  float beam = shaft * mix(0.34, 0.26, kk) * haze;
+
+  // where it lands: the wall lit, its edge breathing with the haze
+  float d = length(p - uLight) / uR;
+  float pool = smoothstep(1.15, 0.05, d + (n - 0.5) * 0.3);
+  // the light scattered in the air round it, and a wake where it's just been
+  float spill = exp(-d * d * 0.6) * 0.16 * haze;
+  float dt = length(p - uTrail) / uR;
+  float wake = exp(-dt * dt * 0.9) * 0.1 * haze;
   // the lamp's own glow, round its face
   float dl = length(p - uLamp) / uLampW;
-  float glow = exp(-dl * dl * 0.35) * 0.45;
+  float glow = exp(-dl * dl * 0.35) * 0.4;
 
   vec3 warm = vec3(0.965, 0.94, 0.9);
-  vec3 col = warm * (pool * (0.62 + 0.22 * smoke) + air * 0.32 + beam + glow + smoke * 0.03) * uOn;
+  float light = pool * 0.76 * mix(0.9, 1.0, haze) + beam + spill + wake + glow + 0.045 * haze * haze;
+  vec3 col = warm * light * uOn;
   col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) / 255.0; // no banding in the dark
   gl_FragColor = vec4(col, 1.0);
 }`;
