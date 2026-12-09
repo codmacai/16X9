@@ -11,10 +11,11 @@ import styles from "./accounts.module.css";
 import { useSmoothWheel } from "./smooth-wheel";
 
 // ===========================================================================
-// WORK, 9x16 — it opens on the accounts we run, live: a line of phones in the
-// dark, each showing an account's own Instagram feed as it is right now, and
-// each opening the account on Instagram (live-916.tsx). Then what we do: the
-// services, as cards, three across (services-916.tsx); then the footer.
+// WORK, 9x16 — it opens on the accounts we run: black cards, each a 9:16
+// frame with the brand's logo, where the account's own Instagram feed comes
+// up, live, as you point at it, and each opening the account on Instagram
+// (live-916.tsx). Then what we do: the services, as cards, three across
+// (services-916.tsx); then the footer.
 // ===========================================================================
 
 export default function Accounts() {

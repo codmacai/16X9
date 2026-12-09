@@ -1,25 +1,24 @@
-/* WORK, 9x16 — the opening (live-916.tsx): the accounts we run, live — "Made for the scroll." over a
-   line of phones in the dark, each showing an account's own Instagram feed. */
+/* WORK, 9x16 — the opening (live-916.tsx): the accounts we run — "Made for the scroll." over the
+   accounts as black cards, each a slim 9:16 frame with the brand's logo; pointed at, the account's
+   live Instagram feed wipes up in its frame. */
 
 .hero {
   --paper: #f6f4f0;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --red: #ff3b30;
-  /* a phone's width: from the screen's height, so the opening fits one screen */
-  --pw: clamp(200px, calc((100svh - 500px) * 9 / 16 + 14px), 330px);
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: clamp(14px, 2.6vh, 32px);
+  align-items: center;
+  gap: clamp(40px, 7vh, 72px);
   min-height: 100svh;
-  padding: calc(var(--band) + clamp(16px, 3.4vh, 40px)) 0 clamp(22px, 4vh, 44px);
+  padding: calc(var(--band) + clamp(34px, 7vh, 80px)) var(--ui) clamp(90px, 14vh, 160px);
   box-sizing: border-box;
   overflow: hidden;
   isolation: isolate;
 }
 
-/* the room's light: a soft warm wash from above, falling on the phones, and a fine grain over it */
+/* the room's light: a soft warm wash from above, falling on the cards, and a fine grain over it */
 .light {
   position: absolute;
   z-index: -1;
@@ -42,9 +41,8 @@
   align-items: end;
   gap: clamp(16px, 2.6vh, 28px) clamp(24px, 4vw, 72px);
   width: 100%;
-  max-width: 1280px;
+  max-width: 1000px; /* as wide as the cards under it */
   margin: 0 auto;
-  padding: 0 var(--ui);
   box-sizing: border-box;
 }
 
@@ -144,156 +142,151 @@
   color: rgb(246 244 240 / 0.55);
 }
 
-/* ===== the line of phones ===== */
-.rail {
-  display: flex;
-  gap: clamp(18px, 2.2vw, 36px);
+/* ===== the accounts: three to a row, each a black card ===== */
+.row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(44px, 7vh, 72px) clamp(16px, 2.6vw, 44px);
+  width: 100%;
+  max-width: 1000px;
   margin: 0;
-  /* room above and below for a phone lifting, and its shadow */
-  padding: 18px var(--ui) 30px;
+  padding: 0;
   list-style: none;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--ui);
-  scrollbar-width: none;
-  perspective: 1400px;
 }
 
-.rail::-webkit-scrollbar {
-  display: none;
-}
-
-.rail > li {
-  flex: none;
-  scroll-snap-align: start;
-}
-
-/* when they all fit, the line sits in the middle */
-.rail > li:first-child {
-  margin-left: auto;
-}
-
-.rail > li:last-child {
-  margin-right: auto;
-}
-
+/* a dark lit surface, its edge catching the light, the frame (9:16) inset in it with the account's
+   name and handle at its foot */
 .item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: var(--pw);
+  gap: 6px;
+  padding: clamp(10px, 0.9vw, 14px) clamp(10px, 0.9vw, 14px) clamp(16px, 1.6vw, 22px);
+  border-radius: 6px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 120% 60% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%),
+    linear-gradient(180deg, #151515, #0b0b0b);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 24px 50px -24px rgb(0 0 0 / 0.9);
   color: var(--paper);
   text-decoration: none;
   outline: none;
-  transform-origin: 50% 100%;
-}
-
-/* over the phone: its number, and Live */
-.top {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  margin-bottom: 12px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  font-size: 9.5px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: rgb(246 244 240 / 0.55);
-}
-
-.top .live {
-  font-size: 9px;
-  opacity: 0.85;
-}
-
-/* the phone: a black bezel, its edge catching the light, its shadow on the floor */
-.phone {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 7px;
-  box-sizing: border-box;
-  border-radius: calc(var(--pw) * 0.13);
-  background: linear-gradient(160deg, #2a2a2a, #0b0b0b 38%, #050505 70%, #1a1a1a);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.1),
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    0 2px 0 rgb(0 0 0 / 0.6),
-    0 40px 60px -30px rgb(0 0 0 / 0.95);
+  cursor: pointer;
   transition:
-    transform 0.9s var(--ease),
-    box-shadow 0.7s ease;
+    transform 0.8s var(--ease),
+    box-shadow 0.6s ease;
 }
 
-/* its shadow on the floor, an ellipse that spreads as it lifts */
-.phone::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 12%;
-  right: 12%;
-  bottom: -26px;
-  height: 22px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.85), transparent);
-  filter: blur(4px);
-  transition:
-    transform 0.9s var(--ease),
-    opacity 0.7s ease;
-}
-
-.screen {
+/* the frame: a hairline 9:16, the brand's logo at its centre */
+.frame {
   position: relative;
-  display: block;
+  display: grid;
+  place-items: center;
   width: 100%;
   aspect-ratio: 9 / 16;
+  margin-bottom: 12px;
   overflow: hidden;
-  border-radius: calc(var(--pw) * 0.13 - 7px);
-  background: #0c0c0c;
+  border-radius: 3px;
+  background: #050505;
   /* keeps the scaled feed's corners clipped in Safari */
   transform: translateZ(0);
 }
 
-/* until the feed is in: the logo, or the name, softly lit */
-.wait {
+/* its hairline, drawn over whatever is in it */
+.frame::after {
+  content: "";
   position: absolute;
+  z-index: 4;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 18px;
-  text-align: center;
-  background: radial-gradient(ellipse 80% 55% at 50% 40%, #1c1c1c, #0a0a0a 75%);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.12);
+  transition: box-shadow 0.6s var(--ease);
+  pointer-events: none;
 }
 
-.wait img {
-  width: 46%;
+/* the logo: its Instagram picture, in a circle */
+.logo {
+  position: relative;
+  z-index: 1;
+  width: 68%;
+  max-width: none;
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+  clip-path: circle(48.5% at 50% 50%);
+  transition:
+    transform 0.9s var(--ease),
+    opacity 0.4s ease;
 }
 
-.wait b {
-  font-size: clamp(18px, 1.8vw, 24px);
+/* no picture yet: the account's name in a hairline circle */
+.logoName {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 14%;
+  clip-path: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.22);
+  text-align: center;
+  font-size: clamp(14px, 1.4vw, 20px);
   font-weight: 300;
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-transform: uppercase;
 }
 
-.wait i {
-  font-size: 10px;
-  font-style: normal;
-  letter-spacing: 0.14em;
+.stats {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  text-align: center;
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
   opacity: 0.5;
 }
 
-/* the live feed, laid out at its own size and scaled to the screen; it fades in once it's there */
+/* the live feed: it fills the frame inside its hairline and wipes up from the foot */
+.feedWrap {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.9s var(--ease);
+  pointer-events: none;
+}
+
+.feedOn {
+  clip-path: inset(0 0 0 0);
+}
+
+/* until the feed is in */
+.wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgb(246 244 240 / 0.55);
+  transition: opacity 0.6s ease;
+}
+
+.waitGone {
+  opacity: 0;
+}
+
+/* the feed, laid out at its own size and scaled to the frame; it fades in once it's there */
 .feed {
   position: absolute;
   top: 0;
@@ -302,7 +295,7 @@
   background: #fff;
   transform-origin: 0 0;
   opacity: 0;
-  pointer-events: none; /* the click is the phone's: it opens the account */
+  pointer-events: none; /* the click is the card's: it opens the account */
   transition: opacity 0.9s ease;
 }
 
@@ -310,17 +303,29 @@
   opacity: 1;
 }
 
-/* the glass: a faint reflection across the screen, sliding as the phone is pointed at */
-.glass {
+/* "Live" at the top of the frame, on a dark pill so it reads over the feed */
+.tag {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.08) 45%, transparent 60%);
-  translate: -60% 0;
-  transition: translate 1.2s var(--ease);
-  pointer-events: none;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 9px;
+  border-radius: 99px;
+  background: rgb(0 0 0 / 0.72);
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--paper);
+  opacity: 0;
+  translate: 0 -6px;
+  transition:
+    opacity 0.5s ease 0.25s,
+    translate 0.7s var(--ease) 0.25s;
 }
 
-/* at the screen's foot, on pointing: Open on Instagram */
+/* at the frame's foot: Open on Instagram */
 .open {
   position: absolute;
   left: 0;
@@ -330,38 +335,37 @@
   justify-content: center;
   align-items: flex-end;
   gap: 8px;
-  height: 34%;
-  padding-bottom: 18px;
+  height: 28%;
+  padding-bottom: 16px;
   box-sizing: border-box;
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.82));
-  font-size: 10px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.85));
+  font-size: 9.5px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--paper);
   opacity: 0;
   translate: 0 10px;
   transition:
-    opacity 0.5s ease,
-    translate 0.7s var(--ease);
+    opacity 0.5s ease 0.3s,
+    translate 0.7s var(--ease) 0.3s;
 }
 
 .open i {
   font-style: normal;
 }
 
-/* under it: the account's name and handle */
+/* name and handle under the frame; tracked type centred true (the tracking after its last letter
+   given back before its first), the handle's arrow hanging off its end */
 .name {
-  margin-top: 16px;
-  padding-left: 0.22em; /* tracked type centred true */
+  padding-left: 0.22em;
+  text-align: center;
   font-size: 11px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  text-align: center;
 }
 
 .handle {
   position: relative;
-  margin-top: 6px;
   padding-left: 0.12em;
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -369,11 +373,11 @@
   transition: opacity 0.4s ease;
 }
 
-/* (the arrow hangs off the handle's end, so the handle itself stays centred) */
 .handle i {
   position: absolute;
   left: 100%;
   margin-left: 0.5em;
+  display: inline-block;
   font-style: normal;
   opacity: 0;
   transform: translate(-3px, 3px);
@@ -382,133 +386,43 @@
     transform 0.5s var(--ease);
 }
 
-/* ===== pointed at (or reached by the keyboard): it lifts toward you ===== */
-@media (hover: hover) {
-  .item:hover .phone {
-    transform: translateY(-10px) scale(1.015);
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.2),
-      inset 0 1px 0 rgb(255 255 255 / 0.3),
-      0 2px 0 rgb(0 0 0 / 0.6),
-      0 60px 80px -34px rgb(0 0 0 / 1),
-      0 0 70px -12px rgb(255 240 220 / 0.14);
-  }
-  .item:hover .phone::after {
-    transform: translateY(10px) scaleX(0.82);
-    opacity: 0.6;
-  }
-  .item:hover .open {
-    opacity: 1;
-    translate: 0 0;
-  }
-  .item:hover .glass {
-    translate: 60% 0;
-  }
-  .item:hover .handle {
-    opacity: 0.9;
-  }
-  .item:hover .handle i {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.item:focus-visible .phone {
+/* ===== pointed at: the card lifts and its edge lights; the logo steps back as the feed comes up ===== */
+.itemOn {
+  transform: translateY(-6px);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.2),
-    0 0 0 2px var(--paper);
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 0 0 1px rgb(246 244 240 / 0.28),
+    0 30px 60px -24px rgb(0 0 0 / 0.95);
 }
 
-.item:focus-visible .open {
+.itemOn .frame::after {
+  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.3);
+}
+
+.itemOn .logo {
+  transform: scale(0.88);
+  opacity: 0;
+}
+
+.itemOn .tag,
+.itemOn .open {
   opacity: 1;
   translate: 0 0;
 }
 
-/* ===== the line's foot: how many, how far along, and the arrows ===== */
-.foot {
-  display: flex;
-  align-items: center;
-  gap: clamp(16px, 2vw, 28px);
-  width: 100%;
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 var(--ui);
-  box-sizing: border-box;
-  font-size: 10px;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: rgb(246 244 240 / 0.6);
+.itemOn .handle {
+  opacity: 0.9;
 }
 
-.count {
-  color: var(--paper);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.itemOn .handle i {
+  opacity: 1;
+  transform: none;
 }
 
-.count i {
-  font-style: normal;
-  color: rgb(246 244 240 / 0.55);
-}
-
-.track {
-  position: relative;
-  flex: 1;
-  height: 1px;
-  background: rgb(246 244 240 / 0.14);
-}
-
-.track b {
-  position: absolute;
-  inset: 0;
-  background: var(--paper);
-  transform-origin: 0 50%;
-  transition: scale 0.4s var(--ease);
-}
-
-.arrows {
-  display: flex;
-  gap: 8px;
-}
-
-.arrow {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--paper);
-  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.25);
-  cursor: pointer;
-  transition:
-    box-shadow 0.4s ease,
-    opacity 0.4s ease;
-}
-
-.arrow svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-}
-
-.arrow:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px var(--paper);
-}
-
-.arrow:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-/* all in view: no track, no arrows */
-.footFits .track,
-.footFits .arrows {
-  visibility: hidden;
+.item:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    0 0 0 2px var(--paper);
 }
 
 /* ===== tablets and phones ===== */
@@ -527,19 +441,32 @@
   }
 }
 
+/* phones: two to a row */
 @media (max-width: 760px) {
-  .hero {
-    --pw: min(64vw, 300px);
-    justify-content: flex-start;
-  }
-  .rail > li {
-    scroll-snap-align: center;
-  }
   .eyebrow .live {
     margin-left: auto;
   }
-  .arrows {
-    display: none;
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 14px;
+  }
+  .item {
+    padding: 8px 8px 14px;
+  }
+  .stats {
+    bottom: 10px;
+    font-size: 7px;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+  .tag {
+    top: 7px;
+    left: 7px;
+    font-size: 7.5px;
+  }
+  .open {
+    font-size: 8px;
+    padding-bottom: 10px;
   }
 }
 
@@ -547,12 +474,12 @@
   .dot::after {
     animation: none;
   }
-  .phone,
-  .phone::after,
+  .item,
+  .logo,
+  .feedWrap,
   .feed,
-  .glass,
-  .open,
-  .track b {
+  .tag,
+  .open {
     transition: none;
   }
 }

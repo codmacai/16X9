@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type RefObject } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { EASE } from "./_shared/chrome";
+import { EASE } from "../_shared/chrome";
 import b from "./screen-bar.module.css";
 
 // ===========================================================================

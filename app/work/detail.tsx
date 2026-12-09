@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useInView, useScroll, useSpring, useTransform, type Transition, type Variants } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform, type Transition, type Variants } from "framer-motion";
 import { EASE, FilmStill } from "./_shared/chrome";
 import { posterFor, type Project } from "./_shared/data";
 import Footer from "./_shared/footer";
 import Story from "./story";
 import Theatre, { type Rect } from "./theatre";
-import ScreenBar from "./screen-bar";
 import { useHeavyScroll } from "./heavy";
 import d from "./detail.module.css";
 
@@ -20,13 +19,12 @@ import d from "./detail.module.css";
 //     name set on it. Behind it on the black, the film's words in big faint
 //     rows that slide apart as you scroll; along the paper, a slow ticker.
 //     The card lifts and settles back a touch as you go;
-//   · a round cue that bobs, fades as you go, and takes you down;
-//   · the screen: the film in an old television's curved glass, growing into
-//     place as you reach it while the picture settles inside, and "Watch
-//     behind the scenes" to open it in the player;
-//   · the case above it (story.tsx): client, task, solution;
+//   · a round cue that bobs, fades as you go, and takes you down to the case;
+//   · the case (story.tsx): client, task, solution;
 //   · then the footer (_shared/footer.tsx). Each section simply follows the
 //     last as you scroll: no edge dragging it up, nothing sinking back.
+// (The behind-the-scenes screen that came after the case — the film in an old
+// television's curved glass — is kept in ./_archive/bts-screen.tsx.)
 // Opened from the line, the page doesn't slide up: the card stays exactly
 // where it was and the page is built around it — the line falls away into
 // the black, the paper rises from the foot of the screen to the card's
@@ -73,14 +71,14 @@ export default function Detail({
   onClose?: () => void;
   /** (no longer used: the page ends on the footer, no next film) */
   onNext?: () => void;
-  /** (no longer used: behind the scenes plays in the screen itself) */
+  /** (no longer used: behind the scenes is archived, ./_archive/bts-screen.tsx) */
   onPlay?: (film: Project, el: HTMLElement) => void;
 }) {
   const film = films[k];
   const still = posterFor(film);
   const scrollRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
-  const screenRef = useRef<HTMLDivElement>(null);
+  const caseRef = useRef<HTMLDivElement>(null);
 
   // the cover: the rows slide apart, the card lifts and settles back
   const { scrollYProgress: heroRaw } = useScroll({ container: scrollRef, target: heroRef, offset: ["start start", "end start"] });
@@ -89,15 +87,6 @@ export default function Detail({
   const rowRight = useTransform(hero, [0, 1], ["-12%", "10%"]);
   const cardY = useTransform(hero, [0, 1], ["0%", "-16%"]);
   const cueFade = useTransform(hero, [0, 0.15], [1, 0]);
-
-  // the screen: grows into place as it comes up the page
-  const { scrollYProgress: screenRaw } = useScroll({ container: scrollRef, target: screenRef, offset: ["start end", "center center"] });
-  const screen = useSpring(screenRaw, SMOOTH);
-  const screenScale = useTransform(screen, [0, 1], [0.76, 1]);
-  const screenY = useTransform(screen, [0, 1], ["10%", "0%"]);
-  const pictureScale = useTransform(screen, [0, 1], [1.4, 1.04]);
-  const watchFade = useTransform(screen, [0.55, 1], [0, 1]);
-  const watchScale = useTransform(screen, [0.55, 1], [0.7, 1]);
 
   // the cover card is the clicked card: same size, same place, never resized
   const anchored = fromLine && !!rect && !reduce;
@@ -139,27 +128,12 @@ export default function Detail({
     scrollRef.current?.focus({ preventScroll: true });
   }, []);
 
-  // behind the scenes plays in the curved screen itself, in its own shape
-  const btsVideo = useRef<HTMLVideoElement>(null);
-  const [bts, setBts] = useState(false);
-  const screenInView = useInView(screenRef, { root: scrollRef, amount: 0.2 });
-  useEffect(() => {
-    if (!screenInView) btsVideo.current?.pause();
-  }, [screenInView]);
-  const pressScreen = () => {
-    if (!bts) return setBts(true);
-    const v = btsVideo.current;
-    if (!v) return;
-    if (v.paused) v.play().catch(() => {});
-    else v.pause();
-  };
-
-  const toScreen = () => {
+  const toCase = () => {
     const box = scrollRef.current;
-    const el = screenRef.current;
+    const el = caseRef.current;
     if (!box || !el) return;
     const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-    box.scrollTo({ top: top - (box.clientHeight - el.offsetHeight) / 2, behavior: reduce ? "auto" : "smooth" });
+    box.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
   };
 
   const words = film.title.toUpperCase().split(" ");
@@ -178,15 +152,6 @@ export default function Detail({
       animate="shown"
       exit="gone"
     >
-      {/* the old television's glass: a rounded rectangle that bulges a little on every side */}
-      <svg className={d.defs} aria-hidden="true">
-        <defs>
-          <clipPath id="tv-glass" clipPathUnits="objectBoundingBox">
-            <path d="M0.045 0.018 Q0.5 -0.018 0.955 0.018 Q0.997 0.022 0.99 0.09 Q1.01 0.5 0.99 0.91 Q0.997 0.978 0.955 0.982 Q0.5 1.018 0.045 0.982 Q0.003 0.978 0.01 0.91 Q-0.01 0.5 0.01 0.09 Q0.003 0.022 0.045 0.018 Z" />
-          </clipPath>
-        </defs>
-      </svg>
-
       <div ref={scrollRef} className={d.scroll} tabIndex={-1}>
         {/* ================= the cover ================= */}
         <header ref={heroRef} className={d.hero}>
@@ -319,12 +284,12 @@ export default function Detail({
           <motion.button
             type="button"
             className={d.cue}
-            onClick={toScreen}
+            onClick={toCase}
             style={reduce ? undefined : { opacity: cueFade }}
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             transition={{ type: "spring", stiffness: 220, damping: 18, delay: reduce ? 0 : 1.1 }}
-            aria-label="Down to the film"
+            aria-label="Down to the case"
           >
             <span className={d.cueArrow} aria-hidden="true">
               ↓
@@ -332,72 +297,9 @@ export default function Detail({
           </motion.button>
         </header>
 
-        {/* ================= the screen ================= */}
-        <motion.div className={d.paper}>
-          {/* ================= the case: client, task, solution ================= */}
+        {/* ================= the case: client, task, solution ================= */}
+        <motion.div ref={caseRef} className={d.paper}>
           <Story film={film} root={scrollRef} reduce={reduce} />
-
-          <div ref={screenRef} className={d.screenWrap}>
-            <motion.button
-              type="button"
-              className={d.screen}
-              style={reduce ? undefined : { scale: screenScale, y: screenY }}
-              onClick={pressScreen}
-              aria-label={bts ? `Pause or play: ${film.title}, behind the scenes` : `Watch behind the scenes: ${film.title}`}
-            >
-              <span className={d.glass}>
-                <motion.span className={d.picture} style={reduce ? undefined : { scale: pictureScale }}>
-                  <FilmStill film={film} />
-                </motion.span>
-                {/* the film itself, in the glass */}
-                <AnimatePresence>
-                  {bts && (
-                    <motion.video
-                      key="bts"
-                      ref={btsVideo}
-                      className={d.btsVideo}
-                      src={film.bts ?? film.src}
-                      poster={still}
-                      autoPlay
-                      playsInline
-                      preload="auto"
-                      onCanPlay={(e) => {
-                        const v = e.currentTarget;
-                        if (v.paused) v.play().catch(() => {
-                          v.muted = true;
-                          v.play().catch(() => {});
-                        });
-                      }}
-                      onEnded={() => setBts(false)}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1, transition: { duration: 0.8, ease: EASE } }}
-                      exit={{ opacity: 0, transition: { duration: 0.5, ease: EASE } }}
-                    />
-                  )}
-                </AnimatePresence>
-                <span className={d.vignette} aria-hidden="true" />
-                <span className={d.sheen} aria-hidden="true" />
-              </span>
-              {/* in the brand's own colours: a paper disc, an ink play mark, paper type,
-                  and the live dot from the band's clock */}
-              <motion.span
-                className={`${d.watch} ${bts ? d.watchAway : ""}`}
-                style={reduce ? undefined : { opacity: watchFade, scale: watchScale }}
-                aria-hidden="true"
-              >
-                <span className={d.playDisc}>
-                  <svg className={d.play} viewBox="0 0 24 28">
-                    <path d="M3 2.2 Q3 0.6 4.4 1.4 L22 12.4 Q23.4 14 22 15.6 L4.4 26.6 Q3 27.4 3 25.8 Z" />
-                  </svg>
-                </span>
-                <span className={d.action}>
-                  <i className={d.dot} /> Action
-                </span>
-                <span className={d.watchLabel}>Watch behind the scenes</span>
-              </motion.span>
-            </motion.button>
-            <ScreenBar video={btsVideo} open={bts} onClose={() => setBts(false)} />
-          </div>
         </motion.div>
 
         {/* ================= the footer ================= */}

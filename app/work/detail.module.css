@@ -1,7 +1,8 @@
-/* A FILM'S PAGE — in the brand's colours only: black, paper, ink, and the
-   band clock's live dot. The cover: black above, paper below, the film's
-   card across the two; the film waits further down in an old television's
-   glass. --sh is the sheet's height (the screen under the band). */
+/* A FILM'S PAGE — in the brand's colours only: black, paper and ink. The
+   cover: black above, paper below, the film's card across the two; under it,
+   the case. --sh is the sheet's height (the screen under the band). (The
+   behind-the-scenes screen that followed the case is kept in
+   ./_archive/bts-screen.tsx.) */
 
 .sheet {
   --sh: calc(100svh - var(--band));
@@ -15,12 +16,6 @@
   box-shadow: 0 -30px 80px rgb(0 0 0 / 0.5);
   color: var(--ink);
   will-change: transform; /* slides as one layer */
-}
-
-.defs {
-  position: absolute;
-  width: 0;
-  height: 0;
 }
 
 .scroll {
@@ -227,151 +222,12 @@
 
 /* ================= the paper ================= */
 
-/* the page's paper: the case, and the screen */
+/* the page's paper: the case */
 .paper {
   position: relative;
   z-index: 1;
   transform-origin: 50% 0%;
   will-change: transform, opacity;
-}
-
-/* ================= the screen ================= */
-
-.screenWrap {
-  display: flex;
-  justify-content: center;
-  padding: clamp(50px, 10vh, 120px) var(--ui) clamp(110px, 22vh, 240px);
-}
-
-.screen {
-  position: relative;
-  display: block;
-  width: min(72vw, calc(var(--sh) * 0.8 * 1.787));
-  aspect-ratio: 1385 / 775;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  will-change: transform;
-}
-
-/* the glass: curved on every side (the clip path is in the page) */
-.glass {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  clip-path: url(#tv-glass);
-  background: var(--ink);
-}
-
-.picture {
-  position: absolute;
-  inset: 0;
-  will-change: transform;
-}
-
-.picture > * {
-  position: absolute;
-  top: -16%;
-  left: 0;
-  width: 100%;
-  height: 132%;
-  object-fit: cover;
-  transition: filter 0.8s var(--ease);
-}
-
-/* the tube's falloff at the edges, and a little dark for the type */
-.vignette {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at 50% 50%, rgb(0 0 0 / 0) 52%, rgb(0 0 0 / 0.5) 100%),
-    rgb(0 0 0 / 0.16);
-  pointer-events: none;
-}
-
-/* light catching the glass */
-.sheen {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(155deg, rgb(247 242 238 / 0.14), rgb(247 242 238 / 0) 36%);
-  pointer-events: none;
-}
-
-.watch {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: var(--paper);
-  pointer-events: none;
-}
-
-.playDisc {
-  display: grid;
-  place-items: center;
-  width: clamp(64px, 7vw, 104px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--paper);
-  transition: transform 0.7s var(--ease);
-}
-
-.play {
-  width: 30%;
-  margin-left: 8%;
-  fill: var(--ink);
-}
-
-.screen:hover .playDisc {
-  transform: scale(1.08);
-}
-
-.action {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: clamp(14px, 2vh, 22px);
-  font-size: 10.5px;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  opacity: 0.9;
-}
-
-/* the live dot, as by the band's clock */
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #e1142b;
-  animation: blink 1.6s ease-in-out infinite;
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0.2;
-  }
-}
-
-.watchLabel {
-  max-width: 11em; /* "Watch behind the scenes" breaks onto two even lines */
-  margin-top: 8px;
-  text-align: center;
-  text-wrap: balance;
-  font-size: clamp(22px, 2.6vw, 44px);
-  font-weight: 600;
-  font-stretch: 100%;
-  font-variation-settings: "wdth" 100;
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-}
-
-.screen:focus-visible {
-  outline: 1px solid var(--ink);
-  outline-offset: 8px;
 }
 
 /* ================= phones, reduced motion ================= */
@@ -393,29 +249,15 @@
     font-size: 9.5px;
     letter-spacing: 0.24em;
   }
-  .screen {
-    width: 92vw;
-  }
   .names {
     font-size: 8.4vw;
-  }
-  .playDisc {
-    width: 56px;
-  }
-  .watchLabel {
-    font-size: 20px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .cueArrow,
-  .dot,
   .tickerTrack {
     animation: none;
-  }
-  .playDisc,
-  .picture > * {
-    transition: none;
   }
 }
 
@@ -484,25 +326,4 @@
 .cover:hover .playFilm,
 .cover:focus-visible .playFilm {
   transform: translateY(-2px) scale(1.04);
-}
-
-/* behind the scenes, playing in the glass (the tube's falloff and sheen stay over it) */
-.btsVideo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  background: #000;
-}
-
-/* while it plays, the play mark and its words step out of the way */
-.watchAway {
-  visibility: hidden;
-}
-
-/* the screen, then (while it plays) its bar under it */
-.screenWrap {
-  flex-direction: column;
-  align-items: center;
 }
