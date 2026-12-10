@@ -10,17 +10,25 @@ import s from "./accounts-916.module.css";
 // ===========================================================================
 // WORK, 9x16 — the accounts we run, rising as a sheet over the opening
 // (intro-916.tsx) as the page scrolls. Each account is a black card with a
-// slim 9:16 frame inset in it, outlined in a hairline, holding the account's
-// feed as it is on Instagram right now; name and handle underneath. Three to
-// a row, as wide as the services under them (services-916.tsx); two on a
-// tablet, one on a phone. Each card rises into place as it comes into view,
-// its feed wiping up in its frame after it.
+// slim 9:16 frame inset in it, outlined in a hairline, holding the brand's
+// logo at rest (its Instagram picture, in a circle; its name until we have
+// it); name and handle underneath. Three to a row, as wide as the services
+// under them (services-916.tsx); two on a tablet, one on a phone. Each card
+// rises into place as it comes into view.
 //
-// The feed comes one of two ways:
+// Point at a card and it lifts, its edge lights, and the account's own feed,
+// as it is on Instagram right now, wipes up in its frame over the logo; it
+// goes back down when the pointer leaves. On a phone, where nothing is pointed
+// at, a card shows its feed while it's well in view. Only the account's real
+// posts are ever shown — never clips standing in for them. A click anywhere on
+// the card opens the account on Instagram, in a new tab (the feed itself isn't
+// touched: it's for looking at).
+//
+// The feed comes one of two ways (loaded as the card comes near, so it's
+// ready when pointed at):
 //   · Instagram's own embed of the account (the default, for now): its feed
 //     live, laid out by Instagram at 360 × 640 and scaled to the frame, with
-//     Instagram's own header at its top. The account's logo holds the frame
-//     until it has loaded.
+//     Instagram's own header at its top.
 //   · once the studio's Instagram account is connected (/api/instagram,
 //     _shared/instagram.ts: INSTAGRAM_STUDIO_TOKEN, nothing needed from the
 //     clients), the account's grid exactly as Instagram shows it and nothing
@@ -28,10 +36,6 @@ import s from "./accounts-916.module.css";
 //     three across in Instagram's 3:4 tiles (four rows fill the frame), an
 //     album or a reel marked in its corner as Instagram marks them. The post
 //     pointed at plays if it's a video.
-//
-// Point at a card and it lifts and its edge lights. A click anywhere on it
-// opens the account on Instagram, in a new tab (the feed itself isn't touched:
-// it's for looking at).
 // Only real accounts are shown (demo ones hold no account of ours).
 // ===========================================================================
 
@@ -104,7 +108,7 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
   const touch = !usePoints();
   const inView = useInView(ref, { amount: 0.6 });
   const on = pointed || (touch && inView);
-  // the grid comes up as the card comes into view (its posts brought in then, and kept)
+  // the feed is brought in as the card comes near (and kept), so it's ready when the card is pointed at
   const near = useInView(ref, { once: true, amount: 0.15 });
   // the post pointed at plays
   const [play, setPlay] = useState<number | null>(null);
@@ -140,20 +144,19 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
       onBlur={() => setPointed(false)}
     >
       <span ref={frameRef} className={s.frame}>
-        {/* until its feed has come in: the account's logo (or its name) holds the frame */}
-        {count === 0 &&
-          (a.logo ? (
+        {/* at rest: the brand's logo (or its name) */}
+        {a.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img className={s.logo} src={a.logo} alt="" draggable={false} />
           ) : (
             <span className={`${s.logo} ${s.logoName}`} aria-hidden="true">
               {a.name}
             </span>
-          ))}
+          )}
 
-        {/* Instagram's embed of the account: it wipes up over the logo once it has loaded */}
+        {/* pointed at: Instagram's embed of the account wipes up over the logo (once it has loaded) */}
         {count === 0 && near && scale > 0 && (
-          <span className={`${s.embedWrap} ${loaded ? s.embedOn : ""}`} aria-hidden="true">
+          <span className={`${s.embedWrap} ${on && loaded ? s.embedOn : ""}`} aria-hidden="true">
             <iframe
               className={s.embed}
               src={profileEmbed(a.handle)}
@@ -169,16 +172,16 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
           </span>
         )}
 
-        {/* the grid as Instagram has it, and nothing else: it wipes up from the foot of the frame as
-            the card comes in, and fills it (an account with fewer than twelve leaves the rest dark, as
-            Instagram does) */}
+        {/* or, once its feed comes through the API, its grid as Instagram has it and nothing else: it
+            wipes up from the foot of the frame over the logo, and fills it (an account with fewer than
+            twelve leaves the rest dark, as Instagram does) */}
         {count > 0 && (
-          <span className={`${s.grid} ${near ? s.gridOn : ""}`} style={{ gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))` }} aria-hidden="true">
+          <span className={`${s.grid} ${on ? s.gridOn : ""}`} style={{ gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))` }} aria-hidden="true">
             {own.map((post, i) => (
               <span
                 key={post.id}
                 className={s.cell}
-                style={{ transitionDelay: near ? `${0.35 + (i % 3) * 0.05 + Math.floor(i / 3) * 0.07}s` : "0s" }}
+                style={{ transitionDelay: on ? `${0.25 + (i % 3) * 0.04 + Math.floor(i / 3) * 0.05}s` : "0s" }}
                 onPointerEnter={() => setPlay(i)}
               >
                 {near && <Post post={post} play={on && play === i} />}

@@ -104,11 +104,11 @@
   pointer-events: none;
 }
 
-/* an account with no posts listed yet: its logo (its Instagram picture, in a circle) holds the frame */
+/* at rest: the brand's logo (its Instagram picture, in a circle) at the frame's centre */
 .logo {
   position: relative;
   z-index: 1;
-  width: 68%;
+  width: 54%;
   max-width: none;
   aspect-ratio: 1;
   object-fit: cover;
@@ -128,7 +128,7 @@
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.22);
   text-align: center;
-  font-size: clamp(11px, 0.95vw, 15px);
+  font-size: clamp(14px, 1.4vw, 22px);
   font-weight: 300;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -136,7 +136,7 @@
 }
 
 /* the grid as Instagram has it: three across in 3:4 tiles, filling the frame inside its hairline
-   (four rows fill a 9:16 frame); it wipes up from the foot */
+   (four rows fill a 9:16 frame); pointed at, it wipes up from the foot over the logo */
 .grid {
   position: absolute;
   z-index: 2;
@@ -173,8 +173,9 @@
   transform: none;
 }
 
-/* Instagram's embed of the account, until its feed comes through the API: laid out at 360 × 640 and
-   scaled to the frame; it wipes up over the logo once it has loaded. It's for looking at: the click
+/* pointed at: Instagram's embed of the account, until its feed comes through the API: laid out at
+   360 × 640 and scaled to the frame; it wipes up over the logo (once it has loaded), and back down
+   when the pointer leaves. It's for looking at: the click
    goes to the card, which opens the account on Instagram */
 .embedWrap {
   position: absolute;
