@@ -192,6 +192,31 @@
   scale: 1.4;
 }
 
+/* a post from the account's own feed: its picture filling the tile, cut to it from the middle;
+   a video over it, coming in while it plays */
+.cellOwn img,
+.cellOwn video {
+  scale: none;
+}
+
+.media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mediaOff {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.mediaOn {
+  opacity: 1;
+  transition: opacity 0.4s ease;
+}
+
 /* name and handle under the frame; tracked type centred true (the tracking after its last letter
    given back before its first), the handle's arrow hanging off its end */
 .name {

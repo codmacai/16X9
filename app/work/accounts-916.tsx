@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useInView, type Transition } from "framer-motion";
 import { ACCOUNTS, instagramOf, type Account } from "./_shared/data";
+import type { FeedPost } from "./_shared/instagram";
 import ReelMedia from "./reel-media";
 import SectionLabel from "./section-label";
 import s from "./accounts-916.module.css";
@@ -24,8 +25,12 @@ import s from "./accounts-916.module.css";
 // opens the account on Instagram, in a new tab. On a phone, where nothing is
 // pointed at, a card shows its grid while it's well in view.
 //
-// The posts are each account's `reels` in data.ts: a reel on Instagram (its
-// id, shown through Instagram's own embed of it) or a video we host.
+// The posts are the account's own feed on Instagram, its latest nine, read
+// through Instagram's official API by the site's server (/api/instagram,
+// _shared/instagram.ts: each account needs its token set). The pointed-at post,
+// if it's a video, plays. Until an account's token is set (or if Instagram
+// doesn't answer) its grid is its `reels` in data.ts instead: a reel on
+// Instagram (shown through Instagram's own embed of it) or a video we host.
 // Instagram's embed of a whole profile can't be used here: it brings its own
 // header and only two rows of posts, and nothing in it can be cut to a grid.
 // Only real accounts are shown (demo ones hold no account of ours).
@@ -50,7 +55,22 @@ const usePoints = () =>
     () => true
   );
 
+/** the accounts' feeds, read once per visit: { [handle]: posts } for those Instagram gave */
+let feedsOnce: Promise<Record<string, FeedPost[]>> | null = null;
+const readFeeds = () =>
+  (feedsOnce ??= fetch("/api/instagram")
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}))) as Promise<Record<string, FeedPost[]>>;
+
 export default function Accounts916({ reduce }: { reduce: boolean }) {
+  const [feeds, setFeeds] = useState<Record<string, FeedPost[]>>({});
+  useEffect(() => {
+    let live = true;
+    readFeeds().then((f) => live && setFeeds(f));
+    return () => {
+      live = false;
+    };
+  }, []);
   return (
     <section id="accounts" className={`${s.sheet} ${reduce ? "" : s.over}`} aria-labelledby="accounts-title">
       <SectionLabel no="01" id="accounts-title" reduce={reduce}>
@@ -65,7 +85,7 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
             viewport={{ once: true, amount: 0.15 }}
             transition={{ ...RISE, delay: (i % 6) * 0.07 }}
           >
-            <Card account={a} />
+            <Card account={a} feed={feeds[a.handle]} />
           </motion.li>
         ))}
       </ul>
@@ -74,7 +94,7 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
 }
 
 /** One account: a black card, its logo in the frame; pointed at, its posts fill the frame as a grid. */
-function Card({ account: a }: { account: Account }) {
+function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const [pointed, setPointed] = useState(false);
   // on a phone (nothing to point with), the grid shows while the card is well in view
@@ -86,7 +106,10 @@ function Card({ account: a }: { account: Account }) {
   if (on && !seen) setSeen(true);
   // the post pointed at plays
   const [play, setPlay] = useState<number | null>(null);
-  const posts = (a.reels ?? []).slice(0, MAX);
+  // its own feed from Instagram; until there is one, the posts listed for it
+  const own = feed?.slice(0, MAX) ?? [];
+  const listed = own.length ? [] : (a.reels ?? []).slice(0, MAX);
+  const count = own.length || listed.length;
 
   return (
     <a
@@ -121,20 +144,25 @@ function Card({ account: a }: { account: Account }) {
         )}
 
         {/* the grid: it wipes up from the foot of the frame, over the logo, and fills it */}
-        {posts.length > 0 && (
+        {count > 0 && (
           <span
             className={`${s.grid} ${on ? s.gridOn : ""}`}
-            style={{ gridTemplateRows: `repeat(${Math.ceil(posts.length / 3)}, minmax(0, 1fr))` }}
+            style={{ gridTemplateRows: `repeat(${Math.ceil(count / 3)}, minmax(0, 1fr))` }}
             aria-hidden="true"
           >
-            {posts.map((r, i) => (
+            {Array.from({ length: count }, (_, i) => (
               <span
-                key={i}
-                className={s.cell}
+                key={own[i]?.id ?? i}
+                className={`${s.cell} ${own.length ? s.cellOwn : ""}`}
                 style={{ transitionDelay: on ? `${0.12 + (i % 3) * 0.05 + Math.floor(i / 3) * 0.07}s` : "0s" }}
                 onPointerEnter={() => setPlay(i)}
               >
-                {seen && <ReelMedia reel={r} live={on && play === i} play={on && play === i} />}
+                {seen &&
+                  (own.length ? (
+                    <Post post={own[i]} play={on && play === i} />
+                  ) : (
+                    <ReelMedia reel={listed[i]} live={on && play === i} play={on && play === i} />
+                  ))}
               </span>
             ))}
           </span>
@@ -146,5 +174,34 @@ function Card({ account: a }: { account: Account }) {
         @{a.handle} <i aria-hidden="true">↗</i>
       </span>
     </a>
+  );
+}
+
+/** One post from the account's own feed: its picture, and a video playing while it's pointed at. */
+function Post({ post, play }: { post: FeedPost; play: boolean }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (play) v.play().catch(() => {});
+    else v.pause();
+  }, [play]);
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={s.media} src={post.image} alt="" draggable={false} loading="lazy" referrerPolicy="no-referrer" />
+      {post.video && (
+        <video
+          ref={videoRef}
+          className={`${s.media} ${play ? s.mediaOn : s.mediaOff}`}
+          src={post.video}
+          poster={post.image}
+          muted
+          loop
+          playsInline
+          preload="none"
+        />
+      )}
+    </>
   );
 }
