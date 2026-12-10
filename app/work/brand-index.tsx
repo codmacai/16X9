@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { AnimatePresence, motion, useMotionValue, useSpring, type MotionStyle, type Transition, type Variants } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { AnimatePresence, motion, useInView, useMotionValue, useScroll, useSpring, type MotionStyle, type Transition, type Variants } from "framer-motion";
 import { EASE, EASE_CINE } from "./_shared/chrome";
 import type { Project } from "./_shared/data";
 import { brandsFrom, OPTICAL, pad2, reelOf, startMuted, type Brand } from "./brand-shared";
@@ -29,6 +30,19 @@ import s from "./brand.module.css";
 // into the frame at the front of the brand's line of films, its logo going as
 // it comes; it lands exactly where that film stands, and the brand's other
 // films rise into the line round it (file-view.tsx) — one move, no cut.
+//
+// Every brand we've made films for is on the wall: those with their logo
+// first, then those still without one, set in type by name until its file
+// comes in (data.ts BRAND_LOGOS). Two ways through them:
+//   · the queue (the default): six at a time. "Next brands" at the wall's head
+//     (or the arrow keys) turns it on to the next six — they wipe up over the
+//     last, one after another across the wall from corner to corner, their
+//     films settling into place and their logos rising after them, while the
+//     last six drift on and go dark under them (back runs it all downward). A
+//     count rolls over to say which six of how many, a fine bar lit for each.
+//   · the scrolled wall (/work?format=16x9&brands=scroll): the whole wall,
+//     two rows to a screen, scrolled; each tile wipes in as it comes into
+//     view, a hairline down the wall's edge filling as you go.
 // ===========================================================================
 
 type Opened = { label: string; no: string; films: Project[]; at: number };
@@ -64,18 +78,52 @@ const useLowPower = () =>
     () => false
   );
 
-// the wall cut together: each tile wipes up into place, its logo rising after it
+// the wall cut together: each tile wipes up into place, its logo rising after it. On to the next
+// brands in the queue, the next six wipe up over the last (down, going back), one after another
+// across the wall from corner to corner, their films settling into place and their logos rising after
+// them, while the last six drift on and go dark under them.
+/** how each tile moves: its place on the wall (0-5), which way the queue went, and whether it came in
+ *  with the wall or on a turn of the queue */
+type Cue = { i: number; dir: number; turn: boolean };
 const delayOf = (i: number) => 0.2 + (i % 3) * 0.1 + Math.floor(i / 3) * 0.14;
+// a turn of the queue sweeps the wall corner to corner, the way it's going
+const sweepOf = (i: number, dir: number) => 0.06 * (dir > 0 ? (i % 3) + Math.floor(i / 3) : 2 - (i % 3) + (1 - Math.floor(i / 3)));
 const tiles: Variants = {
   hidden: { clipPath: "inset(100% 0% 0% 0%)" },
-  shown: (i: number) => ({ clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 1.1, ease: EASE_CINE, delay: delayOf(i) } }),
-  away: (i: number) => ({ opacity: 0, transition: { duration: 0.3, ease: EASE, delay: i * 0.025 } }),
+  below: ({ dir }: Cue) => ({ clipPath: dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }),
+  shown: ({ i, dir, turn }: Cue) => ({
+    clipPath: "inset(0% 0% 0% 0%)",
+    transition: turn ? { duration: 1.05, ease: EASE_CINE, delay: sweepOf(i, dir) } : { duration: 1.1, ease: EASE_CINE, delay: delayOf(i) },
+  }),
+  gone: { clipPath: "inset(0% 0% 0% 0%)" },
+  away: ({ i }: Cue) => ({ opacity: 0, transition: { duration: 0.3, ease: EASE, delay: i * 0.025 } }),
 };
 const marks: Variants = {
   hidden: { opacity: 0, scale: 0.88, y: 30 },
-  shown: (i: number) => ({ opacity: 1, scale: 1, y: 0, transition: { ...RISE, delay: delayOf(i) + 0.45 } }),
+  below: ({ dir }: Cue) => ({ opacity: 0, scale: 0.9, y: dir * 36 }),
+  shown: ({ i, dir, turn }: Cue) => ({ opacity: 1, scale: 1, y: 0, transition: { ...RISE, delay: turn ? sweepOf(i, dir) + 0.42 : delayOf(i) + 0.45 } }),
+  gone: ({ i, dir }: Cue) => ({ opacity: 0, scale: 0.96, y: -dir * 28, transition: { duration: 0.45, ease: EASE, delay: sweepOf(i, dir) * 0.6 } }),
   away: { opacity: 0, scale: 0.96, transition: { duration: 0.25, ease: EASE } },
 };
+// the films: on a turn, the next settle into place from the way the queue went; the last drift on
+const depth: Variants = {
+  hidden: { y: "0%", scale: 1 },
+  below: ({ dir }: Cue) => ({ y: `${dir * 14}%`, scale: 1.12 }),
+  shown: ({ i, dir, turn }: Cue) => ({ y: "0%", scale: 1, transition: turn ? { duration: 1.5, ease: EASE_CINE, delay: sweepOf(i, dir) } : { duration: 0 } }),
+  gone: ({ i, dir }: Cue) => ({ y: `${-dir * 9}%`, scale: 1.04, transition: { duration: 1.3, ease: EASE_CINE, delay: sweepOf(i, dir) } }),
+  away: {},
+};
+const dusk: Variants = {
+  hidden: { opacity: 0 },
+  below: { opacity: 0 },
+  shown: { opacity: 0 },
+  gone: ({ i, dir }: Cue) => ({ opacity: 0.85, transition: { duration: 1, ease: EASE, delay: sweepOf(i, dir) } }),
+  away: { opacity: 0 },
+};
+
+const PER = 6; // brands on the wall at once, in the queue
+const SWAP_MS = 1500; // a turn of the queue, until the last six are gone
+const NAME_GLOW = "#d8cfc1"; // a brand without its logo yet takes a warm light
 
 export default function BrandIndex({
   drawer,
@@ -100,6 +148,9 @@ export default function BrandIndex({
   const n = brands.length;
   const fine = useFine();
   const lowPower = useLowPower();
+  // two ways through the brands: six at a time, on to the next six in the queue (the default), or the
+  // whole wall, scrolled (/work?format=16x9&brands=scroll)
+  const scroll = useSearchParams().get("brands") === "scroll";
 
   const [hover, setHover] = useState<number | null>(null);
   const [feature, setFeature] = useState<number | null>(null); // the brand in the light on a touch screen
@@ -107,6 +158,34 @@ export default function BrandIndex({
   const [opening, setOpening] = useState<{ brand: Brand; at: number; rect: DOMRect; landed: boolean } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const up = opened === null && opening === null && !leaving;
+
+  // the queue: which six are on the wall, which way it last went, and the six going under them
+  const pages = Math.max(1, Math.ceil(n / PER));
+  const [view, setView] = useState({ page: 0, dir: 1, turn: 0 });
+  const [gone, setGone] = useState<{ page: number; turn: number } | null>(null);
+  // a page's brands: six in the queue's order, the last page filled from its start
+  const pageOf = useCallback((page: number) => Array.from({ length: Math.min(PER, n) }, (_, i) => (page * PER + i) % n), [n]);
+  const turning = useRef(false);
+  const turn = useCallback(
+    (d: 1 | -1) => {
+      if (turning.current || pages < 2) return;
+      turning.current = true;
+      setHover(null);
+      setFeature(null);
+      setView((v) => {
+        setGone({ page: v.page, turn: v.turn });
+        return { page: (v.page + d + pages) % pages, dir: d, turn: v.turn + 1 };
+      });
+      window.setTimeout(
+        () => {
+          setGone(null);
+          turning.current = false;
+        },
+        reduce ? 0 : SWAP_MS
+      );
+    },
+    [pages, reduce]
+  );
 
   // the films play once the wall is up, and stop while a brand's films are out over it
   const [started, setStarted] = useState(false);
@@ -116,15 +195,19 @@ export default function BrandIndex({
     return () => window.clearTimeout(t);
   }, [reduce]);
   const playing = started && up;
-  // the tile in the light: the one pointed at; on a touch screen, the one the light has moved to
-  const spot = up ? (hover ?? (!fine && started ? (feature ?? 0) : null)) : null;
+  const onWall = scroll ? null : pageOf(view.page);
+  // the tile in the light: the one pointed at; on a touch screen (in the queue), the one the light has moved to
+  const spot = up ? (hover ?? (!fine && started && onWall ? (feature ?? onWall[0]) : null)) : null;
 
-  // on a touch screen, the light moves from brand to brand on its own
+  // on a touch screen, the light moves from brand to brand on the wall on its own
   useEffect(() => {
-    if (fine || !playing || n < 2) return;
-    const id = window.setInterval(() => setFeature((k) => (k === null ? 0 : (k + 1) % n)), FEATURE_MS);
+    if (fine || !playing || !onWall || onWall.length < 2) return;
+    const id = window.setInterval(
+      () => setFeature((k) => onWall[(Math.max(0, onWall.indexOf(k ?? onWall[0])) + 1) % onWall.length]),
+      FEATURE_MS
+    );
     return () => window.clearInterval(id);
-  }, [fine, playing, n]);
+  }, [fine, playing, onWall]);
 
   const live = useRef({ busy: false, leaving: false });
   useEffect(() => {
@@ -141,15 +224,18 @@ export default function BrandIndex({
     window.setTimeout(() => onClosed(start), reduce ? 0 : LEAVE_MS);
   }, [onClosed, onCursor, reduce, start, setHover]);
 
-  // Esc (and the band's Back) closes the wall — unless a brand is open: its line takes that one
+  // Esc (and the band's Back) closes the wall — unless a brand is open: its line takes that one.
+  // In the queue, the arrow keys go on to the next brands and back.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || live.current.busy || document.body.style.overflow === "hidden") return;
-      leave();
+      if (live.current.busy || document.body.style.overflow === "hidden") return;
+      if (e.key === "Escape") leave();
+      else if (!scroll && e.key === "ArrowRight") turn(1);
+      else if (!scroll && e.key === "ArrowLeft") turn(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [leave]);
+  }, [leave, scroll, turn]);
 
   // the light over the wall, after the pointer
   const lx = useMotionValue(-600);
@@ -182,7 +268,7 @@ export default function BrandIndex({
   // into the brand: the tile flies, on the film it's showing, into the front of the brand's line;
   // once it's there the line comes up round it, and then it gives way to the film in front
   const enter = (k: number, at: number, el: HTMLElement) => {
-    if (!up) return;
+    if (!up || turning.current) return;
     const b = brands[k];
     const open = () => setOpened({ label: b.name, no: pad2(k + 1), films: b.films, at });
     onCursor(null);
@@ -197,10 +283,41 @@ export default function BrandIndex({
   };
 
   const state = up ? "shown" : "away";
+  /** one brand's place on the wall */
+  const tileOf = (k: number, i: number, motionProps: Record<string, unknown>, still = false) => {
+    const b = brands[k];
+    return (
+      <motion.li
+        key={`${b.name}-${i}`}
+        custom={{ i, dir: view.dir, turn: view.turn > 0 } satisfies Cue}
+        variants={tiles}
+        {...motionProps}
+        className={spot === k && !still ? s.on : undefined}
+        style={{ ["--glow" as string]: (b.logo && (GLOW[b.logo.src] ?? b.logo.hex)) ?? NAME_GLOW } as CSSProperties}
+      >
+        <Tile
+          brand={b}
+          k={k}
+          cue={{ i, dir: view.dir, turn: view.turn > 0 }}
+          // every brand's films run (the six going under the next keep theirs as they go dark); a
+          // phone short of power runs only the one in the light
+          playing={playing && (fine || !lowPower || spot === k)}
+          // the scrolled wall holds many more than a screen: only those on screen run
+          watch={scroll}
+          tabbable={up && !still}
+          reduce={reduce}
+          onEnter={() => up && !turning.current && setHover(k)}
+          onLeave={() => setHover((h) => (h === k ? null : h))}
+          onOpen={(at, el) => enter(k, at, el)}
+        />
+      </motion.li>
+    );
+  };
+
   return (
     <>
       <div className={`${f.view} ${s.view} ${leaving ? s.viewLeave : ""}`} role="dialog" aria-modal="true" aria-label={`${drawer.label}: the brands`}>
-        {/* the drawer (the way back is the band's Back, or Esc) */}
+        {/* the drawer (the way back is the band's Back, or Esc); in the queue, the way on to the next brands */}
         <motion.div
           className={`${f.head} ${s.head}`}
           style={{ top: "var(--band)" }}
@@ -211,6 +328,13 @@ export default function BrandIndex({
           <span className={f.drawer}>
             <i>{drawer.no}</i> {drawer.label}
           </span>
+          {scroll ? (
+            <span className={s.total}>
+              {pad2(n)} brands <i aria-hidden="true">↓</i>
+            </span>
+          ) : (
+            pages > 1 && <Queue page={view.page} pages={pages} dir={view.dir} reduce={reduce} onTurn={turn} />
+          )}
         </motion.div>
 
         <motion.div
@@ -219,31 +343,36 @@ export default function BrandIndex({
           onPointerMove={follow}
           onPointerLeave={unfollow}
         >
-          <ul className={`${s.wall} ${spot !== null ? s.wallFocus : ""}`} onPointerLeave={() => setHover(null)}>
-            {brands.map((b, k) => (
-              <motion.li
-                key={b.name}
-                custom={k}
-                variants={tiles}
-                initial={reduce ? false : "hidden"}
-                animate={state}
-                className={spot === k ? s.on : undefined}
-                style={{ ["--glow" as string]: GLOW[b.logo.src] ?? b.logo.hex } as CSSProperties}
-              >
-                <Tile
-                  brand={b}
-                  k={k}
-                  // every brand's films run; a phone short of power runs only the one in the light
-                  playing={playing && (fine || !lowPower || spot === k)}
-                  tabbable={up}
-                  reduce={reduce}
-                  onEnter={() => up && setHover(k)}
-                  onLeave={() => setHover((h) => (h === k ? null : h))}
-                  onOpen={(at, el) => enter(k, at, el)}
-                />
-              </motion.li>
-            ))}
-          </ul>
+          {scroll ? (
+            // the whole wall, two rows to a screen, scrolled; each tile wipes in as it comes into view
+            <Scrolled>
+              {(reach) => (
+                <ul className={`${s.wall} ${s.wallScroll} ${spot !== null ? s.wallFocus : ""}`} onPointerLeave={() => setHover(null)}>
+                  {brands.map((_, k) =>
+                    // the first screen comes in as the wall does; after it, each row across from the left
+                    tileOf(k, k < PER ? k : k % 3, {
+                      initial: reduce ? false : "hidden",
+                      animate: !up ? "away" : reduce || k < reach ? "shown" : "hidden",
+                    })
+                  )}
+                </ul>
+              )}
+            </Scrolled>
+          ) : (
+            // the six on the wall, and on a turn the six going under them: one list, so the six going
+            // are the same tiles that were on the wall, their films still running as they go dark
+            (gone ? [gone, { page: view.page, turn: view.turn }] : [{ page: view.page, turn: view.turn }]).map((w) =>
+              w.turn === view.turn ? (
+                <ul key={`wall-${w.turn}`} className={`${s.wall} ${spot !== null ? s.wallFocus : ""}`} onPointerLeave={() => setHover(null)}>
+                  {pageOf(w.page).map((k, i) => tileOf(k, i, { initial: reduce ? false : view.turn > 0 ? "below" : "hidden", animate: state }))}
+                </ul>
+              ) : (
+                <ul key={`wall-${w.turn}`} className={`${s.wall} ${s.wallGone}`} aria-hidden="true">
+                  {pageOf(w.page).map((k, i) => tileOf(k, i, { initial: false, animate: "gone" }, true))}
+                </ul>
+              )
+            )
+          )}
           {/* a soft light after the pointer, over the wall */}
           <motion.span className={`${s.light} ${lit && up ? s.lightOn : ""}`} style={{ x: lightX, y: lightY }} aria-hidden="true" />
           <span className={s.vignette} aria-hidden="true" />
@@ -273,6 +402,96 @@ export default function BrandIndex({
 }
 
 // ---------------------------------------------------------------------------
+// the scrolled wall: the tiles come in row by row as the wall is scrolled to
+// them (measured from where they stand: a tile clipped shut never counts as
+// in view to the browser), a hairline down its edge filling as it goes, and
+// the way on at its foot until it has moved
+// ---------------------------------------------------------------------------
+function Scrolled({ children }: { children: (reach: number) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ container: ref });
+  // how many tiles, in order, the wall has been scrolled to (they stay once they've come in)
+  const [reach, setReach] = useState(0);
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const line = el.scrollTop + el.clientHeight;
+      let r = 0;
+      for (const li of el.querySelectorAll<HTMLElement>(":scope > ul > li")) if (li.offsetTop + li.offsetHeight * 0.25 < line) r++;
+      setReach((v) => Math.max(v, r));
+      setMoved(el.scrollTop > 24);
+    };
+    const first = requestAnimationFrame(measure);
+    el.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(first);
+      el.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  return (
+    <>
+      <div ref={ref} className={s.scroller} data-lenis-prevent>
+        {children(reach)}
+      </div>
+      <span className={s.track} aria-hidden="true">
+        <motion.b style={{ scaleY: scrollYProgress }} />
+      </span>
+      <span className={`${s.cue} ${moved ? s.cueGone : ""}`} aria-hidden="true">
+        Scroll for more brands <i />
+      </span>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// the way through the queue, at the head of the wall: which six of how many
+// (the number rolling over as it turns), a fine bar for each six, the one on
+// the wall lit, and the arrows back and on
+// ---------------------------------------------------------------------------
+const ROLL: Variants = {
+  below: (d: number) => ({ y: d > 0 ? "100%" : "-100%" }),
+  in: { y: "0%", transition: { duration: 0.8, ease: EASE_CINE } },
+  gone: (d: number) => ({ y: d > 0 ? "-100%" : "100%", transition: { duration: 0.8, ease: EASE_CINE } }),
+};
+
+function Queue({ page, pages, dir, reduce, onTurn }: { page: number; pages: number; dir: number; reduce: boolean; onTurn: (d: 1 | -1) => void }) {
+  return (
+    <nav className={s.queue} aria-label="More brands">
+      <span className={s.qCount} aria-live="polite">
+        <span className={s.qRoll}>
+          <AnimatePresence initial={false} custom={dir} mode="popLayout">
+            <motion.span key={page} custom={dir} variants={reduce ? undefined : ROLL} initial="below" animate="in" exit="gone">
+              {pad2(page + 1)}
+            </motion.span>
+          </AnimatePresence>
+        </span>
+        <i>/ {pad2(pages)}</i>
+      </span>
+      <span className={s.qBars} aria-hidden="true">
+        {Array.from({ length: pages }, (_, p) => (
+          <i key={p} className={p === page ? s.qBarOn : undefined} />
+        ))}
+      </span>
+      <button type="button" className={s.qArrow} onClick={() => onTurn(-1)} aria-label="The brands before">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M10 3 5 8l5 5" />
+        </svg>
+      </button>
+      <button type="button" className={`${s.qArrow} ${s.qNext}`} onClick={() => onTurn(1)} aria-label="The next brands">
+        <span>Next brands</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m6 3 5 5-5 5" />
+        </svg>
+      </button>
+    </nav>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // one tile: its brand's films, cut on its own beat, under its logo, in black
 // and white at rest; in the light, the film comes into colour and lifts, the
 // logo leans toward the pointer, and its cuts and count come up at its foot
@@ -280,7 +499,9 @@ export default function BrandIndex({
 function Tile({
   brand,
   k,
-  playing,
+  cue,
+  playing: running,
+  watch,
   tabbable,
   reduce,
   onEnter,
@@ -289,8 +510,12 @@ function Tile({
 }: {
   brand: Brand;
   k: number;
+  /** how it moves with the wall (its place, which way the queue went) */
+  cue: Cue;
   /** its films are running */
   playing: boolean;
+  /** run them only while it's on screen */
+  watch: boolean;
   tabbable: boolean;
   reduce: boolean;
   onEnter: () => void;
@@ -300,6 +525,10 @@ function Tile({
   const ref = useRef<HTMLButtonElement>(null);
   const reels = useMemo(() => brand.films.map(reelOf), [brand]);
   const n = reels.length;
+  // on the scrolled wall its films run only while it's on screen; in the queue they start as it
+  // comes, so they're running by the time it has wiped into place
+  const seen = useInView(ref, { amount: 0.05 });
+  const playing = running && (!watch || seen);
 
   // the film showing: a brand with several cuts from one to the next on its own beat
   const [at, setAt] = useState(0);
@@ -359,8 +588,9 @@ function Tile({
       onClick={() => ref.current && onOpen(at, ref.current)}
       aria-label={`${brand.name}: ${n} ${n === 1 ? "film" : "films"}`}
     >
-      {/* its films, behind the logo */}
-      <span className={s.media} aria-hidden="true">
+      {/* its films, behind the logo (settling into place as the queue turns) */}
+      <motion.span className={s.depth} variants={depth} custom={cue} aria-hidden="true">
+      <span className={s.media}>
         {reels[at].still && (
           // eslint-disable-next-line @next/next/no-img-element
           <img key={reels[at].still} className={s.still} src={reels[at].still} alt="" draggable={false} decoding="async" />
@@ -381,16 +611,30 @@ function Tile({
             />
           ))}
       </span>
+      </motion.span>
       {/* black and white at rest: it comes into colour in the light */}
       <span className={s.mono} aria-hidden="true" />
       <span className={s.shade} aria-hidden="true" />
 
-      <motion.span className={s.logoBox} data-wide={brand.logo.wide || undefined} style={{ x, y }} aria-hidden="true">
-        <motion.span className={s.rise} variants={marks} custom={k}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={s.logo} src={brand.logo.dark} alt="" draggable={false} style={{ scale: String(OPTICAL[brand.logo.src] ?? 1) }} />
+      {/* its logo; until we have its file, its name set in type */}
+      <motion.span
+        className={s.logoBox}
+        data-wide={brand.logo?.wide || undefined}
+        data-word={!brand.logo || undefined}
+        style={{ x, y }}
+        aria-hidden="true"
+      >
+        <motion.span className={s.rise} variants={marks} custom={cue}>
+          {brand.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={s.logo} src={brand.logo.dark} alt="" draggable={false} style={{ scale: String(OPTICAL[brand.logo.src] ?? 1) }} />
+          ) : (
+            <span className={s.word}>{brand.name}</span>
+          )}
         </motion.span>
       </motion.span>
+      {/* going under the next six: it goes dark */}
+      <motion.span className={s.dusk} variants={dusk} custom={cue} aria-hidden="true" />
 
       {/* in the light, quiet at its foot: its cuts and its count (the logo is its name) */}
       <span className={s.caption} aria-hidden="true">
@@ -425,7 +669,7 @@ function Tile({
 function Opening({ brand, at, rect, landed }: { brand: Brand; at: number; rect: DOMRect; landed: boolean }) {
   const to = frontPicture();
   const reel = reelOf(brand.films[at]);
-  const optical = OPTICAL[brand.logo.src] ?? 1;
+  const optical = brand.logo ? (OPTICAL[brand.logo.src] ?? 1) : 1;
   return (
     <motion.div
       className={s.fly}
@@ -454,15 +698,26 @@ function Opening({ brand, at, rect, landed }: { brand: Brand; at: number; rect: 
       </span>
       {/* the card's own shade, coming up as it lands */}
       <motion.span className={s.flyShade} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.45, ease: EASE }} />
-      {/* its logo, going as it comes */}
-      <motion.span
-        className={s.flyMark}
-        data-wide={brand.logo.wide || undefined}
-        style={maskOf(brand.logo.src)}
-        initial={{ opacity: 1, scale: optical }}
-        animate={{ opacity: 0, scale: optical * 0.82 }}
-        transition={{ duration: 0.45, ease: EASE }}
-      />
+      {/* its logo (or its name), going as it comes */}
+      {brand.logo ? (
+        <motion.span
+          className={s.flyMark}
+          data-wide={brand.logo.wide || undefined}
+          style={maskOf(brand.logo.src)}
+          initial={{ opacity: 1, scale: optical }}
+          animate={{ opacity: 0, scale: optical * 0.82 }}
+          transition={{ duration: 0.45, ease: EASE }}
+        />
+      ) : (
+        <motion.span
+          className={`${s.flyMark} ${s.flyWord}`}
+          initial={{ opacity: 1, scale: 1 }}
+          animate={{ opacity: 0, scale: 0.86 }}
+          transition={{ duration: 0.45, ease: EASE }}
+        >
+          {brand.name}
+        </motion.span>
+      )}
     </motion.div>
   );
 }

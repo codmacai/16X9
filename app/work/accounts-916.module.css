@@ -1,7 +1,6 @@
-/* WORK, 9x16 — the accounts we run (accounts-916.tsx): black cards, each a slim 9:16 frame with the
-   brand's logo, rising as a sheet over the opening; pointed at, the account's posts fill the frame as
-   a grid. As wide as the services under them (services.module.css), each two cards over one of
-   theirs. */
+/* WORK, 9x16 — the accounts we run (accounts-916.tsx): black cards, each a slim 9:16 frame holding
+   the grid of the account's posts and nothing else, rising as a sheet over the opening. As wide as
+   the services under them (services.module.css), each two cards over one of theirs. */
 
 .sheet {
   --paper: #f6f4f0;
@@ -78,7 +77,7 @@
     box-shadow 0.6s ease;
 }
 
-/* the frame: a hairline 9:16, the brand's logo at its centre */
+/* the frame: a hairline 9:16, the grid filling it */
 .frame {
   position: relative;
   display: grid;
@@ -105,7 +104,7 @@
   pointer-events: none;
 }
 
-/* the logo: its Instagram picture, in a circle */
+/* an account with no posts listed yet: its logo (its Instagram picture, in a circle) holds the frame */
 .logo {
   position: relative;
   z-index: 1;
@@ -134,20 +133,6 @@
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-transform: uppercase;
-}
-
-.stats {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  bottom: 12px;
-  text-align: center;
-  white-space: nowrap;
-  font-size: 7.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  opacity: 0.5;
 }
 
 /* the grid: three across, filling the frame inside its hairline; it wipes up from the foot */
@@ -249,7 +234,7 @@
     transform 0.5s var(--ease);
 }
 
-/* ===== pointed at: the card lifts and its edge lights; the logo steps back as the grid comes up ===== */
+/* ===== pointed at: the card lifts and its edge lights ===== */
 .itemOn {
   transform: translateY(-6px);
   box-shadow:
@@ -260,11 +245,6 @@
 
 .itemOn .frame::after {
   box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.3);
-}
-
-.itemOn .logo {
-  transform: scale(0.88);
-  opacity: 0;
 }
 
 .itemOn .handle {
@@ -297,12 +277,6 @@
   }
   .item {
     padding: 8px 8px 14px;
-  }
-  .stats {
-    bottom: 10px;
-    font-size: 7px;
-    letter-spacing: 0.1em;
-    white-space: nowrap;
   }
 }
 

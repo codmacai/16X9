@@ -11,19 +11,17 @@ import s from "./accounts-916.module.css";
 // ===========================================================================
 // WORK, 9x16 — the accounts we run, rising as a sheet over the opening
 // (intro-916.tsx) as the page scrolls. Each account is a black card with a
-// slim 9:16 frame inset in it, outlined in a hairline, holding the brand's
-// logo at its centre (its Instagram picture, in a circle; its name, until
-// there's a picture) and its followers and posts at the foot; name and
-// handle underneath. All six in one row, as wide as the services under them
-// (services-916.tsx), each two cards over one service card; three to a row on
-// a tablet, two on a phone. Each card rises into place as it comes into view.
+// slim 9:16 frame inset in it, outlined in a hairline, and the frame holds the
+// grid of the account's posts and nothing else — three across, as the app's
+// Reels tab has them, filling the whole frame (nine fill it exactly; fewer
+// stand taller); name and handle underneath. All six in one row, as wide as
+// the services under them (services-916.tsx), each two cards over one service
+// card; three to a row on a tablet, two on a phone. Each card rises into place
+// as it comes into view, its grid wiping up in its frame after it.
 //
-// Point at one and the card lifts and its edge lights, and the account's
-// posts come up in its frame as a grid and nothing else — three across, as
-// the app's Reels tab has them, filling the whole frame (nine fill it exactly;
-// fewer stand taller). The post pointed at plays. A click anywhere on the card
-// opens the account on Instagram, in a new tab. On a phone, where nothing is
-// pointed at, a card shows its grid while it's well in view.
+// Point at one and the card lifts and its edge lights, and the post pointed
+// at plays. A click anywhere on the card opens the account on Instagram, in a
+// new tab.
 //
 // The posts are the account's own feed on Instagram, its latest nine, read
 // through Instagram's official API by the site's server (/api/instagram,
@@ -93,17 +91,16 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
   );
 }
 
-/** One account: a black card, its logo in the frame; pointed at, its posts fill the frame as a grid. */
+/** One account: a black card, its frame filled with the grid of its posts and nothing else. */
 function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const [pointed, setPointed] = useState(false);
-  // on a phone (nothing to point with), the grid shows while the card is well in view
+  // on a phone (nothing to point with), a card is "pointed at" while it's well in view
   const touch = !usePoints();
   const inView = useInView(ref, { amount: 0.6 });
   const on = pointed || (touch && inView);
-  // the posts are brought in the first time the grid shows, and kept
-  const [seen, setSeen] = useState(false);
-  if (on && !seen) setSeen(true);
+  // the grid comes up as the card comes into view (its posts brought in then, and kept)
+  const near = useInView(ref, { once: true, amount: 0.15 });
   // the post pointed at plays
   const [play, setPlay] = useState<number | null>(null);
   // its own feed from Instagram; until there is one, the posts listed for it
@@ -129,24 +126,22 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
       onBlur={() => setPointed(false)}
     >
       <span className={s.frame}>
-        {a.logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className={s.logo} src={a.logo} alt="" draggable={false} />
-        ) : (
-          <span className={`${s.logo} ${s.logoName}`} aria-hidden="true">
-            {a.name}
-          </span>
-        )}
-        {a.followers && (
-          <span className={s.stats}>
-            {a.followers} followers · {a.posts} posts
-          </span>
-        )}
+        {/* no posts yet at all: the account's logo (or its name) holds the frame */}
+        {count === 0 &&
+          (a.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className={s.logo} src={a.logo} alt="" draggable={false} />
+          ) : (
+            <span className={`${s.logo} ${s.logoName}`} aria-hidden="true">
+              {a.name}
+            </span>
+          ))}
 
-        {/* the grid: it wipes up from the foot of the frame, over the logo, and fills it */}
+        {/* the grid, and nothing else: it wipes up from the foot of the frame as the card comes in,
+            and fills it */}
         {count > 0 && (
           <span
-            className={`${s.grid} ${on ? s.gridOn : ""}`}
+            className={`${s.grid} ${near ? s.gridOn : ""}`}
             style={{ gridTemplateRows: `repeat(${Math.ceil(count / 3)}, minmax(0, 1fr))` }}
             aria-hidden="true"
           >
@@ -154,10 +149,10 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
               <span
                 key={own[i]?.id ?? i}
                 className={`${s.cell} ${own.length ? s.cellOwn : ""}`}
-                style={{ transitionDelay: on ? `${0.12 + (i % 3) * 0.05 + Math.floor(i / 3) * 0.07}s` : "0s" }}
+                style={{ transitionDelay: near ? `${0.35 + (i % 3) * 0.05 + Math.floor(i / 3) * 0.07}s` : "0s" }}
                 onPointerEnter={() => setPlay(i)}
               >
-                {seen &&
+                {near &&
                   (own.length ? (
                     <Post post={own[i]} play={on && play === i} />
                   ) : (

@@ -3,22 +3,23 @@ import { brandOf, clipFor, logoOf, posterFor, stillFor, type Logo, type Project 
 // What the Brand Films room (brand-index.tsx) and a brand's opening titles (brand-titles.tsx)
 // share: the brands, their films and how a film plays in them.
 
-export type Brand = { name: string; films: Project[]; logo: Logo };
+/** A brand on the wall; `logo` once we have its file (until then the wall sets its name in type). */
+export type Brand = { name: string; films: Project[]; logo?: Logo };
 
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** The brands with a logo, most films first; each with all its work in this format, its brand films
- *  (the drawer's) leading. Brands without a logo file yet stay off until one comes in. */
+/** Every brand we've made films for in this format, each with all its work, its brand films (the
+ *  drawer's) leading. The brands with a logo come first, most films first; then those still without a
+ *  logo file (shown by name until one comes in, data.ts BRAND_LOGOS), most films first. */
 export function brandsFrom(drawerFilms: Project[], pool: Project[]): Brand[] {
   const names = [...new Set(pool.map(brandOf).filter(Boolean))];
   return names
-    .map((name) => {
+    .map((name): Brand => {
       const all = pool.filter((p) => brandOf(p) === name);
       const films = [...all.filter((p) => drawerFilms.includes(p)), ...all.filter((p) => !drawerFilms.includes(p))];
-      return { name, films, logo: films.map(logoOf).find(Boolean)! };
+      return { name, films, logo: films.map(logoOf).find((l) => l?.dark) };
     })
-    .filter((b) => b.logo?.dark)
-    .sort((a, b) => b.films.length - a.films.length || a.name.localeCompare(b.name));
+    .sort((a, b) => Number(!!b.logo) - Number(!!a.logo) || b.films.length - a.films.length || a.name.localeCompare(b.name));
 }
 
 /** Each logo's optical size, so they sit at one weight: a wordmark in a square file reads small,
