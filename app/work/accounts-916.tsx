@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useInView, type Transition } from "framer-motion";
-import { ACCOUNTS, instagramOf, type Account } from "./_shared/data";
+import { ACCOUNTS, instagramOf, profileEmbed, type Account } from "./_shared/data";
 import type { FeedPost } from "./_shared/instagram";
 import SectionLabel from "./section-label";
 import s from "./accounts-916.module.css";
@@ -10,31 +10,37 @@ import s from "./accounts-916.module.css";
 // ===========================================================================
 // WORK, 9x16 — the accounts we run, rising as a sheet over the opening
 // (intro-916.tsx) as the page scrolls. Each account is a black card with a
-// slim 9:16 frame inset in it, outlined in a hairline, and the frame holds the
-// account's grid exactly as Instagram shows it and nothing else — no picture,
-// no name, no counts: its latest twelve posts, newest first, three across in
-// Instagram's 3:4 tiles (four rows of them fill the frame exactly), an album or
-// a reel marked in its corner as Instagram marks them; name and handle
-// underneath. All six in one row, as wide as the services under them
-// (services-916.tsx); three to a row on a tablet, two on a phone. Each card
-// rises into place as it comes into view, its grid wiping up in its frame
-// after it.
+// slim 9:16 frame inset in it, outlined in a hairline, holding the account's
+// feed as it is on Instagram right now; name and handle underneath. Three to
+// a row, as wide as the services under them (services-916.tsx); two on a
+// tablet, one on a phone. Each card rises into place as it comes into view,
+// its feed wiping up in its frame after it.
 //
-// Point at one and the card lifts and its edge lights, and the post pointed
-// at plays if it's a video. A click anywhere on the card opens the account on
-// Instagram, in a new tab.
+// The feed comes one of two ways:
+//   · Instagram's own embed of the account (the default, for now): its feed
+//     live, laid out by Instagram at 360 × 640 and scaled to the frame, with
+//     Instagram's own header at its top. The account's logo holds the frame
+//     until it has loaded.
+//   · once the studio's Instagram account is connected (/api/instagram,
+//     _shared/instagram.ts: INSTAGRAM_STUDIO_TOKEN, nothing needed from the
+//     clients), the account's grid exactly as Instagram shows it and nothing
+//     else — no picture, no counts: its latest twelve posts, newest first,
+//     three across in Instagram's 3:4 tiles (four rows fill the frame), an
+//     album or a reel marked in its corner as Instagram marks them. The post
+//     pointed at plays if it's a video.
 //
-// The posts are read through Instagram's official API by the site's server
-// (/api/instagram, _shared/instagram.ts): once the studio's own Instagram
-// account is connected there, every account's feed comes in, nothing needed
-// from the clients. Until then (or for an account Instagram won't give) the
-// frame holds the account's logo — never posts standing in for its own.
+// Point at a card and it lifts and its edge lights. A click anywhere on it
+// opens the account on Instagram, in a new tab (the feed itself isn't touched:
+// it's for looking at).
 // Only real accounts are shown (demo ones hold no account of ours).
 // ===========================================================================
 
 const SHOWN = ACCOUNTS.filter((a) => !a.demo);
 const MAX = 12; // four rows of three, in Instagram's 3:4 tiles, fill a 9:16 frame exactly
 const ROWS = 4;
+/** Instagram's embed of an account is laid out at this size (9:16), then scaled to the frame */
+const EMBED_W = 360;
+const EMBED_H = 640;
 
 const RISE: Transition = { type: "spring", stiffness: 80, damping: 17, mass: 1 };
 
@@ -102,9 +108,19 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
   const near = useInView(ref, { once: true, amount: 0.15 });
   // the post pointed at plays
   const [play, setPlay] = useState<number | null>(null);
-  // its own feed from Instagram, newest first
+  // its own feed from Instagram, newest first; until there is one, Instagram's embed of it
   const own = feed?.slice(0, MAX) ?? [];
   const count = own.length;
+  const frameRef = useRef<HTMLSpanElement>(null);
+  const [scale, setScale] = useState(0); // the embed scaled to the frame (0 until it's been measured)
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setScale(e.contentRect.width / EMBED_W));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <a
@@ -123,8 +139,8 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
       onFocus={() => setPointed(true)}
       onBlur={() => setPointed(false)}
     >
-      <span className={s.frame}>
-        {/* no feed yet: the account's logo (or its name) holds the frame */}
+      <span ref={frameRef} className={s.frame}>
+        {/* until its feed has come in: the account's logo (or its name) holds the frame */}
         {count === 0 &&
           (a.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -134,6 +150,24 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
               {a.name}
             </span>
           ))}
+
+        {/* Instagram's embed of the account: it wipes up over the logo once it has loaded */}
+        {count === 0 && near && scale > 0 && (
+          <span className={`${s.embedWrap} ${loaded ? s.embedOn : ""}`} aria-hidden="true">
+            <iframe
+              className={s.embed}
+              src={profileEmbed(a.handle)}
+              title={`${a.name}'s feed on Instagram`}
+              width={EMBED_W}
+              height={EMBED_H}
+              loading="lazy"
+              scrolling="no"
+              tabIndex={-1}
+              style={{ transform: `scale(${scale})` }}
+              onLoad={() => setLoaded(true)}
+            />
+          </span>
+        )}
 
         {/* the grid as Instagram has it, and nothing else: it wipes up from the foot of the frame as
             the card comes in, and fills it (an account with fewer than twelve leaves the rest dark, as

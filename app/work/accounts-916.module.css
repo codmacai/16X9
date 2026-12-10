@@ -33,7 +33,7 @@
 /* all six in a row, as wide as the services, with their gap: each two cards over one service card */
 .row {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(30px, 5vh, 56px) clamp(16px, 2vw, 28px);
   width: 100%;
   max-width: 1280px;
@@ -173,6 +173,32 @@
   transform: none;
 }
 
+/* Instagram's embed of the account, until its feed comes through the API: laid out at 360 × 640 and
+   scaled to the frame; it wipes up over the logo once it has loaded. It's for looking at: the click
+   goes to the card, which opens the account on Instagram */
+.embedWrap {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  background: #fff;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.9s var(--ease);
+}
+
+.embedOn {
+  clip-path: inset(0 0 0 0);
+}
+
+.embed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
 /* an album or a reel, marked in its corner as Instagram marks them */
 .mark {
   position: absolute;
@@ -268,18 +294,19 @@
     0 0 0 2px var(--paper);
 }
 
-/* tablets: three to a row */
-@media (max-width: 1080px) {
+/* tablets: two to a row */
+@media (max-width: 900px) {
   .row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-/* phones: two to a row */
-@media (max-width: 760px) {
+/* phones: one to a row, wide enough to read the feed */
+@media (max-width: 640px) {
   .row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 14px;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 420px;
+    gap: 32px;
   }
   .item {
     padding: 8px 8px 14px;
@@ -290,6 +317,7 @@
   .item,
   .logo,
   .grid,
+  .embedWrap,
   .cell {
     transition: none;
   }
