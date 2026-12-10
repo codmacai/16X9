@@ -1,0 +1,435 @@
+/* LET'S TALK (talk.tsx) — minimal, on ink. The room's line set large and light on the left, the
+   brief on the right as underlined fields and a row of pills, the details along a hairline at the
+   foot. Everything in the site's small spaced capitals; nothing else on the page. */
+
+.page {
+  --rule: rgb(247 242 238 / 0.14);
+  --mute: rgb(247 242 238 / 0.54);
+  background: var(--ink);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    "intro brief"
+    "foot foot";
+  column-gap: clamp(40px, 7vw, 140px);
+  row-gap: clamp(36px, 6vh, 72px);
+  min-height: 100vh;
+  min-height: 100svh;
+  box-sizing: border-box;
+  padding: calc(var(--band) + clamp(28px, 6vh, 64px)) var(--ui) clamp(20px, 3.4vh, 34px);
+}
+
+/* small, wide-set labels */
+.lab {
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+/* ================= the line ================= */
+
+.intro {
+  grid-area: intro;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(32px, 6vh, 64px);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* the three rooms, as words */
+.rooms {
+  display: flex;
+  gap: 26px;
+}
+
+.room {
+  position: relative;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.35s var(--ease);
+}
+
+.room::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0.22em; /* the letter-spacing after the last letter */
+  bottom: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--ease);
+}
+
+.room:hover,
+.room:focus-visible,
+.room[aria-pressed="true"] {
+  color: var(--paper);
+  outline: none;
+}
+
+.room[aria-pressed="true"]::after {
+  transform: none;
+}
+
+.introIn {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.8vh, 28px);
+}
+
+.tag {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.big {
+  margin: 0;
+  font-size: clamp(34px, min(11cqi, 11vh), 132px);
+  font-weight: 300;
+  line-height: 0.93;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+.mask {
+  display: block;
+  overflow: hidden;
+  padding: 0 0.08em 0.07em 0; /* room for the last letter, tight-set */
+  margin-bottom: -0.07em;
+}
+
+.line {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.lede {
+  margin: 0;
+  max-width: 40ch;
+  font-size: clamp(14px, 1.1vw, 16px);
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  color: var(--mute);
+}
+
+/* ================= the brief ================= */
+
+.brief {
+  grid-area: brief;
+  align-self: end;
+  min-width: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 4vh, 40px);
+}
+
+.choose {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.choose legend {
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opt {
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid rgb(247 242 238 / 0.24);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.35s var(--ease),
+    color 0.35s var(--ease),
+    border-color 0.35s var(--ease);
+}
+
+.opt:hover,
+.opt:focus-visible {
+  border-color: var(--paper);
+  outline: none;
+}
+
+.opt[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vh, 40px) 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid rgb(247 242 238 / 0.26);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+  outline: none;
+  transition: border-color 0.35s var(--ease);
+}
+
+.field textarea {
+  resize: none;
+  line-height: 1.5;
+}
+
+.field input:focus,
+.field textarea:focus {
+  border-color: var(--paper);
+}
+
+.field textarea::placeholder {
+  color: rgb(247 242 238 / 0.3);
+}
+
+.sendRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+}
+
+.send {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.send i {
+  font-style: normal;
+  transition: transform 0.4s var(--ease);
+}
+
+.send:hover i,
+.send:focus-visible i {
+  transform: translate(3px, -3px);
+}
+
+.send:focus-visible {
+  outline: 1px solid var(--paper);
+  outline-offset: 3px;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--mute);
+}
+
+.note[data-err] {
+  color: #ff9a8a;
+}
+
+/* sent */
+.sent {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sentBig {
+  margin: 0;
+  font-size: clamp(36px, 4.4vw, 72px);
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+.sentRow {
+  display: flex;
+  gap: 26px;
+}
+
+.textLink {
+  padding: 4px 0;
+  border: 0;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  color: var(--paper);
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.textLink:hover {
+  opacity: 0.7;
+}
+
+/* ================= the foot ================= */
+
+.foot {
+  grid-area: foot;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.mail {
+  color: var(--paper);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.5s var(--ease);
+}
+
+.mail:hover,
+.mail:focus-visible {
+  background-size: 100% 1px;
+  outline: none;
+}
+
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(247 242 238 / 0.35);
+}
+
+.dot[data-in] {
+  background: #3ccf6e;
+}
+
+.tels {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.tel {
+  white-space: nowrap;
+  color: var(--paper);
+  transition: opacity 0.3s;
+}
+
+.tel span {
+  color: var(--mute);
+  margin-right: 6px;
+}
+
+.tel:hover {
+  opacity: 0.7;
+}
+
+/* ================= one column ================= */
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "intro"
+      "brief"
+      "foot";
+    row-gap: clamp(40px, 7vh, 64px);
+  }
+  .brief {
+    align-self: start;
+  }
+  .foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room,
+  .room::after,
+  .opt,
+  .send i,
+  .mail {
+    transition: none;
+  }
+}
