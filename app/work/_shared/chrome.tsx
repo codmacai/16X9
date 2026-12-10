@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ProjectView, { type OpenProject } from "../../hero7/project-view";
 import Drawer from "../../hero11/drawer";
+import { talkHref } from "../../talk/href";
 import { posterFor, stillFor, type Project } from "./data";
 import styles from "./chrome.module.css";
 
@@ -38,6 +39,46 @@ export const homeHref = () => {
   }
 };
 
+// ---------------------------------------------------------------------------
+// ROOMS — a room tab (16x9 / 9x16 / Beyond) always goes to that room's entry:
+// its page, from the top, as it first opens. The tab of the room you're in
+// opens it afresh (whatever was open in it closes).
+const ENTRY_KEY = "16x9:entry";
+const ENTRY_EVENT = "16x9:entry";
+export function toRoom(router: { push: (href: string) => void }, k: string) {
+  const here = location.pathname === "/work" && new URLSearchParams(location.search).get("format") === k;
+  if (here) {
+    window.dispatchEvent(new Event(ENTRY_EVENT));
+    return;
+  }
+  try {
+    sessionStorage.setItem(ENTRY_KEY, "1");
+  } catch {}
+  router.push(`/work?format=${k}`);
+}
+/** For the page that holds the rooms: a count that moves on each time the room's own tab is clicked
+ *  again (key the room by it, so it opens afresh), and the page taken to its top on coming in by a tab. */
+export function useRoomEntry(fmt: string | null) {
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    const anew = () => {
+      setAgain((n) => n + 1);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener(ENTRY_EVENT, anew);
+    return () => window.removeEventListener(ENTRY_EVENT, anew);
+  }, []);
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem(ENTRY_KEY)) return;
+      sessionStorage.removeItem(ENTRY_KEY);
+      window.scrollTo(0, 0);
+    } catch {}
+  }, [fmt]);
+  return again;
+}
+
+// ---------------------------------------------------------------------------
 // BAND — logo, where you are, "Let's talk", the burger
 // ---------------------------------------------------------------------------
 export function Band({
@@ -45,6 +86,8 @@ export function Band({
   section = "Work",
   center,
   onBack,
+  room,
+  talk = true,
 }: {
   crumb: string;
   /** the page the crumb belongs to */
@@ -53,6 +96,10 @@ export function Band({
   center?: ReactNode;
   /** what Back does here first (a page with something open closes it); otherwise it goes back a page */
   onBack?: () => void;
+  /** the room this page is in: "Let's talk" opens the Let's talk page in its language */
+  room?: string | null;
+  /** "Let's talk" in the band (not on the Let's talk page itself) */
+  talk?: boolean;
 }) {
   const router = useRouter();
   // came here from this site: Back takes its place over the logo
@@ -158,15 +205,17 @@ export function Band({
           </span>
         )}
         <div className={styles.bandEnd}>
-          <a href="/about#contact" className={styles.talk}>
-            <span className={styles.talkRoll}>
-              <span>Let&apos;s talk</span>
-              <span aria-hidden="true">Let&apos;s talk</span>
-            </span>
-            <span className={styles.talkArrow} aria-hidden="true">
-              ↗
-            </span>
-          </a>
+          {talk && (
+            <Link href={talkHref(room)} className={styles.talk}>
+              <span className={styles.talkRoll}>
+                <span>Let&apos;s talk</span>
+                <span aria-hidden="true">Let&apos;s talk</span>
+              </span>
+              <span className={styles.talkArrow} aria-hidden="true">
+                ↗
+              </span>
+            </Link>
+          )}
           <button
             type="button"
             className={styles.burger}

@@ -34,12 +34,13 @@ import s from "./brand.module.css";
 // Every brand we've made films for is on the wall: those with their logo
 // first, then those still without one, set in type by name until its file
 // comes in (data.ts BRAND_LOGOS). Two ways through them:
-//   · the queue (the default): six at a time. "Next brands" at the wall's head
-//     (or the arrow keys) turns it on to the next six — they wipe up over the
-//     last, one after another across the wall from corner to corner, their
-//     films settling into place and their logos rising after them, while the
-//     last six drift on and go dark under them (back runs it all downward). A
-//     count rolls over to say which six of how many, a fine bar lit for each.
+//   · the queue (the default): six at a time. A small capsule floating at the
+//     wall's foot, in the middle — back, which six of how many, on — (or the
+//     arrow keys) turns it on to the next six: they wipe up over the last, one
+//     after another across the wall from corner to corner, their films
+//     settling into place and their logos rising after them, while the last
+//     six drift on and go dark under them (back runs it all downward). The
+//     count rolls over as it turns.
 //   · the scrolled wall (/work?format=16x9&brands=scroll): the whole wall,
 //     two rows to a screen, scrolled; each tile wipes in as it comes into
 //     view, a hairline down the wall's edge filling as you go.
@@ -317,7 +318,7 @@ export default function BrandIndex({
   return (
     <>
       <div className={`${f.view} ${s.view} ${leaving ? s.viewLeave : ""}`} role="dialog" aria-modal="true" aria-label={`${drawer.label}: the brands`}>
-        {/* the drawer (the way back is the band's Back, or Esc); in the queue, the way on to the next brands */}
+        {/* the drawer (the way back is the band's Back, or Esc); the scrolled wall says how many */}
         <motion.div
           className={`${f.head} ${s.head}`}
           style={{ top: "var(--band)" }}
@@ -328,12 +329,10 @@ export default function BrandIndex({
           <span className={f.drawer}>
             <i>{drawer.no}</i> {drawer.label}
           </span>
-          {scroll ? (
+          {scroll && (
             <span className={s.total}>
               {pad2(n)} brands <i aria-hidden="true">↓</i>
             </span>
-          ) : (
-            pages > 1 && <Queue page={view.page} pages={pages} dir={view.dir} reduce={reduce} onTurn={turn} />
           )}
         </motion.div>
 
@@ -376,6 +375,8 @@ export default function BrandIndex({
           {/* a soft light after the pointer, over the wall */}
           <motion.span className={`${s.light} ${lit && up ? s.lightOn : ""}`} style={{ x: lightX, y: lightY }} aria-hidden="true" />
           <span className={s.vignette} aria-hidden="true" />
+          {/* the queue: the way through it, at the wall's foot */}
+          {!scroll && pages > 1 && <Queue page={view.page} pages={pages} dir={view.dir} up={up} reduce={reduce} onTurn={turn} />}
         </motion.div>
       </div>
 
@@ -448,9 +449,9 @@ function Scrolled({ children }: { children: (reach: number) => ReactNode }) {
 }
 
 // ---------------------------------------------------------------------------
-// the way through the queue, at the head of the wall: which six of how many
-// (the number rolling over as it turns), a fine bar for each six, the one on
-// the wall lit, and the arrows back and on
+// the way through the queue: a small capsule floating at the wall's foot, in
+// the middle — back, which six of how many (the number rolling over as it
+// turns), on. Nothing else: no words, no bars.
 // ---------------------------------------------------------------------------
 const ROLL: Variants = {
   below: (d: number) => ({ y: d > 0 ? "100%" : "-100%" }),
@@ -458,9 +459,36 @@ const ROLL: Variants = {
   gone: (d: number) => ({ y: d > 0 ? "-100%" : "100%", transition: { duration: 0.8, ease: EASE_CINE } }),
 };
 
-function Queue({ page, pages, dir, reduce, onTurn }: { page: number; pages: number; dir: number; reduce: boolean; onTurn: (d: 1 | -1) => void }) {
+function Queue({
+  page,
+  pages,
+  dir,
+  up,
+  reduce,
+  onTurn,
+}: {
+  page: number;
+  pages: number;
+  dir: number;
+  /** the wall is up (not under a brand's films) */
+  up: boolean;
+  reduce: boolean;
+  onTurn: (d: 1 | -1) => void;
+}) {
   return (
-    <nav className={s.queue} aria-label="More brands">
+    <motion.nav
+      className={s.queue}
+      aria-label="More brands"
+      initial={reduce ? false : { opacity: 0, y: 14 }}
+      animate={up ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+      transition={{ duration: up ? 0.9 : 0.25, delay: up ? 1.1 : 0, ease: EASE }}
+      style={{ pointerEvents: up ? "auto" : "none" }}
+    >
+      <button type="button" className={`${s.qArrow} ${s.qPrev}`} onClick={() => onTurn(-1)} aria-label="The brands before">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M10 3 5 8l5 5" />
+        </svg>
+      </button>
       <span className={s.qCount} aria-live="polite">
         <span className={s.qRoll}>
           <AnimatePresence initial={false} custom={dir} mode="popLayout">
@@ -471,23 +499,12 @@ function Queue({ page, pages, dir, reduce, onTurn }: { page: number; pages: numb
         </span>
         <i>/ {pad2(pages)}</i>
       </span>
-      <span className={s.qBars} aria-hidden="true">
-        {Array.from({ length: pages }, (_, p) => (
-          <i key={p} className={p === page ? s.qBarOn : undefined} />
-        ))}
-      </span>
-      <button type="button" className={s.qArrow} onClick={() => onTurn(-1)} aria-label="The brands before">
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M10 3 5 8l5 5" />
-        </svg>
-      </button>
       <button type="button" className={`${s.qArrow} ${s.qNext}`} onClick={() => onTurn(1)} aria-label="The next brands">
-        <span>Next brands</span>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="m6 3 5 5-5 5" />
         </svg>
       </button>
-    </nav>
+    </motion.nav>
   );
 }
 

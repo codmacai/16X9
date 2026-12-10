@@ -18,10 +18,14 @@ const SLIDE = { type: "spring", stiffness: 260, damping: 32, mass: 0.9 } as cons
 export default function RoomSwitch({
   room,
   onSwitch,
+  onAgain,
   tone = "dark",
 }: {
-  room: FormatKey;
+  /** the room you're in (none: no pill yet) */
+  room: FormatKey | null;
   onSwitch: (k: FormatKey) => void;
+  /** the tab of the room you're in, clicked again */
+  onAgain?: () => void;
   /** "light": ink on a paper page */
   tone?: "dark" | "light";
 }) {
@@ -42,8 +46,9 @@ export default function RoomSwitch({
               type="button"
               role="radio"
               aria-checked={on}
+              aria-label={x.label}
               className={`${styles.opt} ${on ? styles.optOn : ""}`}
-              onClick={() => !on && onSwitch(x.key)}
+              onClick={() => (on ? onAgain?.() : onSwitch(x.key))}
             >
               {on && <motion.span layoutId="room-pill" className={styles.pill} transition={SLIDE} />}
               <span className={styles.optIn}>

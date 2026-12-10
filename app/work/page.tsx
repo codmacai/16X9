@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion, type Transition } from "framer-motion";
-import { Band, EASE, EASE_CINE, EnterCursor, Info, rootClass, Still, usePlayer } from "./_shared/chrome";
+import { Band, EASE, EASE_CINE, EnterCursor, Info, rootClass, Still, toRoom, usePlayer, useRoomEntry } from "./_shared/chrome";
 import { CATEGORIES, PROJECTS } from "./_shared/data";
 import FileView, { type Drawer } from "./file-view";
 import BrandIndex from "./brand-index";
@@ -114,11 +114,13 @@ export default function WorkPage() {
 function WorkByFormat() {
   const q = useSearchParams().get("format");
   const fmt = isFormat(q) ? q : null;
+  // a room tab brings each room in at its entry: from the top, and afresh when it's the room's own
+  const again = useRoomEntry(fmt);
   // 9x16's work is the Instagram accounts the studio runs, Beyond's its projects a screen each;
   // a new format remounts the page
-  if (fmt === "9x16") return <Accounts key="9x16" />;
-  if (fmt === "beyond") return <Beyond key="beyond" />;
-  return <WorkCabinet key={fmt ?? "all"} fmt={fmt} />;
+  if (fmt === "9x16") return <Accounts key={`9x16-${again}`} />;
+  if (fmt === "beyond") return <Beyond key={`beyond-${again}`} />;
+  return <WorkCabinet key={`${fmt ?? "all"}-${again}`} fmt={fmt} />;
 }
 
 function WorkCabinet({ fmt }: { fmt: FormatKey | null }) {
@@ -199,15 +201,12 @@ function WorkCabinet({ fmt }: { fmt: FormatKey | null }) {
     <main className={`${rootClass} ${styles.page}`}>
       <Band
         crumb="Index"
+        room={fmt}
         /* a folder open: Back puts it away (and a film's page first), as Esc does */
         onBack={open ? () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })) : undefined}
         center={
           fmt ? (
-            <RoomSwitch
-              room={fmt}
-              onSwitch={(k) => router.replace(`/work?format=${k}`, { scroll: false })}
-              tone="light"
-            />
+            <RoomSwitch room={fmt} onSwitch={(k) => toRoom(router, k)} onAgain={() => toRoom(router, fmt)} tone="light" />
           ) : undefined
         }
       />

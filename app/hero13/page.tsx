@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Archivo } from "next/font/google";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { resolveVariant, type HeroVariant } from "@/components/Hero-config";
+import { toRoom } from "../work/_shared/chrome";
+import { talkHref } from "../talk/href";
 import ProjectView, { type OpenProject } from "../hero7/project-view";
 import Drawer from "../hero11/drawer";
 import { FORMATS, FrameGlyph, Ratio, type FormatKey } from "./formats";
@@ -22,8 +25,10 @@ import styles from "./home.module.css";
 //    away and the room's films settle in from the centre outward, all in
 //    that word's proportion, on a living lens surface in the dark
 //    (lens-wall.tsx; grid.tsx is its fallback without WebGL).
-//    The tabs at the top move between rooms; "Index" or Esc goes back.
+//    The tabs at the top take you to each format's own page, at its entry
+//    (/work?format=…); "Index" or Esc goes back.
 // 3. Clicking a film opens it full screen (hero7/project-view.tsx).
+// At the top, as on every page: the logo, "Let's talk" (/talk) and the burger.
 // ===========================================================================
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-wide", display: "swap" });
@@ -52,6 +57,7 @@ export default function DepthHero({ variantId }: { variantId?: string }) {
 
 function Home({ variant }: { variant: HeroVariant }) {
   const clips = variant.clips;
+  const router = useRouter();
   const reduce = !!useReducedMotion();
   const touch = useSyncExternalStore(noopSubscribe, () => !window.matchMedia("(hover: hover)").matches, () => false);
 
@@ -179,7 +185,8 @@ function Home({ variant }: { variant: HeroVariant }) {
                     type="button"
                     className={`${styles.roomTab} ${room === f.key ? styles.roomTabOn : ""}`}
                     aria-pressed={room === f.key}
-                    onClick={() => setRoom(f.key)}
+                    // each tab goes to its format's own page, at its entry
+                    onClick={() => toRoom(router, f.key)}
                   >
                     <FrameGlyph k={f.key} className={styles.roomGlyph} />
                     <Ratio text={f.label} className={styles.fmtX} />
@@ -193,6 +200,17 @@ function Home({ variant }: { variant: HeroVariant }) {
           )}
         </AnimatePresence>
 
+        {/* the way to talk to us, and the menu: as on every page */}
+        <div className={styles.topEnd}>
+        <Link href={talkHref(room)} className={styles.talk} tabIndex={menuOpen ? -1 : 0}>
+          <span className={styles.talkRoll}>
+            <span>Let&apos;s talk</span>
+            <span aria-hidden="true">Let&apos;s talk</span>
+          </span>
+          <span className={styles.talkArrow} aria-hidden="true">
+            ↗
+          </span>
+        </Link>
         <button
           type="button"
           className={`${styles.burger} ${menuOpen ? styles.burgerOpen : ""}`}
@@ -208,6 +226,7 @@ function Home({ variant }: { variant: HeroVariant }) {
           <span />
           <span />
         </button>
+        </div>
       </motion.header>
 
       {/* ================= the index's foot: quiet links in the corners ================= */}
@@ -223,7 +242,7 @@ function Home({ variant }: { variant: HeroVariant }) {
         <nav className={styles.footSide} aria-label="Studio">
           <Link href="/work">Work</Link>
           <a href="#about">About</a>
-          <a href="#contact">Contact</a>
+          <Link href="/talk">Contact</Link>
         </nav>
         <span className={styles.footLine}>{HEADLINE}</span>
         <nav className={styles.footSide} aria-label="Elsewhere">

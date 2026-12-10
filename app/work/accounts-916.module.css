@@ -1,6 +1,6 @@
 /* WORK, 9x16 — the accounts we run (accounts-916.tsx): black cards, each a slim 9:16 frame holding
-   the grid of the account's posts and nothing else, rising as a sheet over the opening. As wide as
-   the services under them (services.module.css), each two cards over one of theirs. */
+   the brand's logo, its feed coming up over it when pointed at; three at a time, a small capsule
+   under them turning to the next, rising as a sheet over the opening. */
 
 .sheet {
   --paper: #f6f4f0;
@@ -10,8 +10,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(40px, 6.5vh, 70px);
-  padding: clamp(56px, 10vh, 110px) var(--ui) clamp(90px, 14vh, 150px);
+  gap: clamp(26px, 4.4vh, 50px);
+  padding: clamp(56px, 10vh, 110px) var(--ui) clamp(70px, 11vh, 120px);
   box-sizing: border-box;
   background: #050505;
   color: var(--paper);
@@ -30,25 +30,130 @@
     0 -30px 80px rgb(0 0 0 / 0.75);
 }
 
-/* all six in a row, as wide as the services, with their gap: each two cards over one service card */
-.row {
+/* the row: every account in its place, a turn's worth showing at a time (accounts-916.tsx lays them
+   out: three across, two on a tablet, one on a phone), sized so the row and the way through it sit on
+   one screen, and never wider than the services under them */
+.deck {
+  --gapx: clamp(16px, 2vw, 28px);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(30px, 5vh, 56px) clamp(16px, 2vw, 28px);
-  width: 100%;
-  max-width: 1280px;
+  column-gap: var(--gapx);
+  width: min(100%, 1280px, max(820px, calc((100svh - 410px) * 9 / 16 * 3 + 84px + 2 * var(--gapx))));
   margin: 0;
   padding: 0;
   list-style: none;
+  touch-action: pan-y; /* a swipe across it turns it */
 }
 
-/* the cards in a row all as tall as the tallest (a long name runs to two lines) */
-.row > li {
+/* a place in the row: the card showing over the one going under it, over the rest (clipped shut);
+   all as tall as the tallest (a long name runs to two lines) */
+.place {
+  position: relative;
   display: flex;
 }
 
-.row > li > .item {
+.settle,
+.rise {
+  display: flex;
   flex: 1;
+}
+
+.rise > .item {
+  flex: 1;
+}
+
+/* going under the next: the card goes dark */
+.dusk {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border-radius: 6px;
+  background: #050505;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* the way through them, under the row: back, which of how many, on */
+.queue {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.03);
+  box-shadow:
+    inset 0 0 0 1px rgb(246 244 240 / 0.14),
+    0 12px 32px -14px rgb(0 0 0 / 0.7);
+  color: var(--paper);
+}
+
+.qCount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 0 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  font-variant-numeric: tabular-nums;
+}
+
+.qRoll {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  height: 1.3em;
+  line-height: 1.3em;
+}
+
+.qRoll > span {
+  display: block;
+}
+
+.qCount i {
+  font-style: normal;
+  opacity: 0.45;
+}
+
+.qArrow {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--paper);
+  cursor: pointer;
+  transition:
+    background 0.4s ease,
+    color 0.4s ease;
+}
+
+.qArrow svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transition: transform 0.5s var(--ease);
+}
+
+.qArrow:hover {
+  background: var(--paper);
+  color: #0a0a0a;
+}
+
+.qPrev:hover svg {
+  transform: translateX(-2px);
+}
+
+.qNext:hover svg {
+  transform: translateX(2px);
+}
+
+.qArrow:focus-visible {
+  outline: 1px solid var(--paper);
+  outline-offset: 2px;
 }
 
 /* a dark lit surface, its edge catching the light, the frame (9:16) inset in it with the account's
@@ -147,7 +252,7 @@
   overflow: hidden;
   background: #000;
   clip-path: inset(100% 0 0 0);
-  transition: clip-path 0.9s var(--ease);
+  transition: clip-path 0.5s var(--ease);
 }
 
 .gridOn {
@@ -174,9 +279,9 @@
 }
 
 /* pointed at: Instagram's embed of the account, until its feed comes through the API: laid out at
-   360 × 640 and scaled to the frame; it wipes up over the logo (once it has loaded), and back down
-   when the pointer leaves. It's for looking at: the click
-   goes to the card, which opens the account on Instagram */
+   360 × 640 and scaled to the frame, loaded ahead so it's there at once; it wipes up over the logo,
+   quickly, and back down when the pointer leaves. It's for looking at: the click goes to the card,
+   which opens the account on Instagram */
 .embedWrap {
   position: absolute;
   z-index: 2;
@@ -184,7 +289,7 @@
   overflow: hidden;
   background: #fff;
   clip-path: inset(100% 0 0 0);
-  transition: clip-path 0.9s var(--ease);
+  transition: clip-path 0.5s var(--ease);
 }
 
 .embedOn {
@@ -295,19 +400,17 @@
     0 0 0 2px var(--paper);
 }
 
-/* tablets: two to a row */
+/* tablets: two to a turn */
 @media (max-width: 900px) {
-  .row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .deck {
+    width: min(100%, max(560px, calc((100svh - 410px) * 9 / 16 * 2 + 56px + var(--gapx))));
   }
 }
 
-/* phones: one to a row, wide enough to read the feed */
+/* phones: one to a turn, wide enough to read the feed */
 @media (max-width: 640px) {
-  .row {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 420px;
-    gap: 32px;
+  .deck {
+    width: min(100%, 360px, max(240px, calc((100svh - 330px) * 9 / 16 + 16px)));
   }
   .item {
     padding: 8px 8px 14px;
@@ -319,7 +422,9 @@
   .logo,
   .grid,
   .embedWrap,
-  .cell {
+  .cell,
+  .qArrow,
+  .qArrow svg {
     transition: none;
   }
 }

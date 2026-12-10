@@ -562,19 +562,35 @@
   pointer-events: none;
 }
 
-/* its way on, at the wall's head: which six of how many, a bar for each, back and on */
+/* the way through the queue: a capsule floating at the wall's foot, in the middle — back, which six
+   of how many, on */
 .queue {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: clamp(16px, 3.4vh, 32px);
   display: flex;
   align-items: center;
-  gap: clamp(12px, 1.4vw, 20px);
-  font-size: 10.5px;
-  letter-spacing: 0.24em;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 99px;
+  background: rgb(12 12 12 / 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgb(246 244 240 / 0.14),
+    0 12px 32px -14px rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  color: var(--paper);
+  translate: -50% 0;
 }
 
 .qCount {
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: 7px;
+  padding: 0 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -592,90 +608,55 @@
 
 .qCount i {
   font-style: normal;
-  opacity: 0.5;
-}
-
-.qBars {
-  display: flex;
-  gap: 5px;
-}
-
-.qBars i {
-  width: 18px;
-  height: 2px;
-  border-radius: 2px;
-  background: rgb(246 244 240 / 0.22);
-  transition:
-    width 0.8s var(--ease),
-    background 0.6s ease;
-}
-
-.qBars .qBarOn {
-  width: 38px;
-  background: var(--paper);
+  opacity: 0.45;
 }
 
 .qArrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-width: 40px;
-  height: 40px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 99px;
+  border-radius: 50%;
   background: transparent;
   color: var(--paper);
-  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.28);
-  font: inherit;
-  font-size: 10px;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
   cursor: pointer;
   transition:
-    box-shadow 0.4s ease,
     background 0.4s ease,
-    transform 0.5s var(--ease);
+    color 0.4s ease;
 }
 
 .qArrow svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.4;
+  stroke-width: 1.5;
   transition: transform 0.5s var(--ease);
 }
 
 .qArrow:hover {
-  box-shadow: inset 0 0 0 1px var(--paper);
+  background: var(--paper);
+  color: #0a0a0a;
 }
 
-.qArrow:hover svg {
-  transform: translateX(-3px);
+.qPrev:hover svg {
+  transform: translateX(-2px);
+}
+
+.qNext:hover svg {
+  transform: translateX(2px);
 }
 
 .qArrow:focus-visible {
   outline: 1px solid var(--paper);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-/* on: a paper pill, the way most go */
-.qNext {
-  padding: 0 16px 0 20px;
-  background: var(--paper);
-  color: #0a0a0a;
-  box-shadow: none;
-}
-
-.qNext:hover {
-  background: #fff;
-  box-shadow: none;
-}
-
-.qNext:hover svg {
-  transform: translateX(3px);
+/* the tile under the capsule keeps its caption clear of it */
+.wall:not(.wallScroll) > li:nth-child(5) .caption {
+  bottom: calc(clamp(16px, 3.4vh, 32px) + 58px);
 }
 
 /* ===== the scrolled wall: two rows to a screen, as tall as the room ===== */
@@ -793,12 +774,9 @@
   .wallScroll > li:last-child:nth-child(2n + 1) {
     grid-column: 1 / -1;
   }
-  .qNext span,
-  .qBars {
-    display: none;
-  }
-  .qNext {
-    padding: 0;
+  /* two across: the capsule sits on the seam of the last row, whose captions keep clear of it */
+  .wall:not(.wallScroll) > li:nth-child(n + 5) .caption {
+    bottom: calc(clamp(16px, 3.4vh, 32px) + 58px);
   }
   .word {
     font-size: clamp(16px, 5vw, 26px);
@@ -807,7 +785,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .word,
-  .qBars i,
   .qArrow,
   .qArrow svg {
     transition: none;

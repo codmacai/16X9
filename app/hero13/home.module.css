@@ -481,6 +481,88 @@
     outline-offset: 4px;
   }
 
+  /* "Let's talk" and the burger, at the bar's end, as on every page: the words roll over on hover and
+     the circle turns and fills */
+  .topEnd {
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2.2vw, 32px);
+  }
+
+  .talk {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: inherit;
+    text-decoration: none;
+    text-transform: uppercase;
+    pointer-events: auto;
+  }
+
+  .talkRoll {
+    position: relative;
+    display: inline-grid;
+    overflow: hidden;
+    height: 1.3em;
+    line-height: 1.3em;
+  }
+
+  .talkRoll span {
+    grid-area: 1 / 1;
+    transition: transform 0.6s var(--ease);
+  }
+
+  .talkRoll span + span {
+    transform: translateY(105%);
+  }
+
+  .talk:hover .talkRoll span {
+    transform: translateY(-105%);
+  }
+
+  .talk:hover .talkRoll span + span {
+    transform: none;
+  }
+
+  .talkArrow {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: 50%;
+    font-size: 12px;
+    letter-spacing: 0;
+    transition:
+      background-color 0.5s var(--ease),
+      color 0.5s var(--ease),
+      transform 0.6s var(--ease);
+  }
+
+  .talk:hover .talkArrow {
+    background: #0c0c0c;
+    color: var(--paper);
+    transform: rotate(45deg);
+  }
+
+  .page[data-room] .talk:hover .talkArrow,
+  .page[data-dark] .talk:hover .talkArrow {
+    background: var(--paper);
+    color: #0c0c0c;
+  }
+
+  .talk:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  /* a phone keeps the circle, not the words */
+  @media (max-width: 760px) {
+    .talkRoll {
+      display: none;
+    }
+  }
+
   /* ---- in a room: the dark wall; the bar turns to paper, the rooms take its middle ---- */
   .page[data-room] .topbar {
     color: var(--paper);

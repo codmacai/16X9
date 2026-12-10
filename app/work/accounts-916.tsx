@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { motion, useInView, type Transition } from "framer-motion";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion, useInView, type Transition, type Variants } from "framer-motion";
+import { EASE, EASE_CINE } from "./_shared/chrome";
 import { ACCOUNTS, instagramOf, profileEmbed, type Account } from "./_shared/data";
 import type { FeedPost } from "./_shared/instagram";
 import SectionLabel from "./section-label";
@@ -9,23 +10,28 @@ import s from "./accounts-916.module.css";
 
 // ===========================================================================
 // WORK, 9x16 — the accounts we run, rising as a sheet over the opening
-// (intro-916.tsx) as the page scrolls. Each account is a black card with a
-// slim 9:16 frame inset in it, outlined in a hairline, holding the brand's
-// logo at rest (its Instagram picture, in a circle; its name until we have
-// it); name and handle underneath. Three to a row, as wide as the services
-// under them (services-916.tsx); two on a tablet, one on a phone. Each card
-// rises into place as it comes into view.
+// (intro-916.tsx) as the page scrolls. Three accounts at a time (two on a
+// tablet, one on a phone), sized so the row and the way through it sit on one
+// screen; a small capsule under them — back, which of how many, on — turns
+// to the next three, as the Brand Films wall turns (brand-index.tsx): they
+// wipe up over the last, one after another across the row, settling into
+// place, while the last drift on and go dark under them (back runs it all
+// downward). On a phone a swipe across the row turns it too.
 //
-// Point at a card and it lifts, its edge lights, and the account's own feed,
-// as it is on Instagram right now, wipes up in its frame over the logo; it
-// goes back down when the pointer leaves. On a phone, where nothing is pointed
-// at, a card shows its feed while it's well in view. Only the account's real
-// posts are ever shown — never clips standing in for them. A click anywhere on
-// the card opens the account on Instagram, in a new tab (the feed itself isn't
+// Each account is a black card with a slim 9:16 frame inset in it, outlined
+// in a hairline, holding the brand's logo at rest (its Instagram picture, in
+// a circle; its name until we have it); name and handle underneath. Point at
+// a card and it lifts, its edge lights, and the account's own feed, as it is
+// on Instagram right now, wipes up in its frame over the logo — at once:
+// every account's feed is loaded as the section comes near, the ones not yet
+// turned to as well, so it's there the moment it's pointed at. It goes back
+// down when the pointer leaves. On a phone, where nothing is pointed at, a
+// card shows its feed while it's well in view. Only the account's real posts
+// are ever shown, never clips standing in for them. A click anywhere on the
+// card opens the account on Instagram, in a new tab (the feed itself isn't
 // touched: it's for looking at).
 //
-// The feed comes one of two ways (loaded as the card comes near, so it's
-// ready when pointed at):
+// The feed comes one of two ways:
 //   · Instagram's own embed of the account (the default, for now): its feed
 //     live, laid out by Instagram at 360 × 640 and scaled to the frame, with
 //     Instagram's own header at its top.
@@ -47,6 +53,56 @@ const EMBED_W = 360;
 const EMBED_H = 640;
 
 const RISE: Transition = { type: "spring", stiffness: 80, damping: 17, mass: 1 };
+const SWAP_MS = 1500; // a turn, until the last are gone under the next
+const SWIPE = 48; // px across the row that turns it, on a phone
+
+// how many to a turn: three, two on a tablet, one on a phone (the CSS lays the row out the same)
+const PER_QUERIES = ["(max-width: 640px)", "(max-width: 900px)"] as const;
+const onWidth = (cb: () => void) => {
+  const ms = PER_QUERIES.map((q) => window.matchMedia(q));
+  ms.forEach((m) => m.addEventListener("change", cb));
+  return () => ms.forEach((m) => m.removeEventListener("change", cb));
+};
+const usePer = () =>
+  useSyncExternalStore(
+    onWidth,
+    () => (window.matchMedia(PER_QUERIES[0]).matches ? 1 : window.matchMedia(PER_QUERIES[1]).matches ? 2 : 3),
+    () => 3
+  );
+
+// a turn, as the Brand Films wall turns: the next wipe up over the last (down, going back), one after
+// another across the row, settling into place; the last drift on and go dark under them
+/** where a card stands in the row, how many the row holds, which way it turned, and whether it has */
+type Cue = { col: number; per: number; dir: number; turn: boolean };
+const sweep = ({ col, per, dir }: Cue) => 0.09 * (dir > 0 ? col : per - 1 - col);
+const DECK: Variants = {
+  hidden: { clipPath: "inset(100% 0% 0% 0%)", transition: { duration: 0 } },
+  shown: (c: Cue) =>
+    c.turn
+      ? {
+          clipPath: [c.dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)", "inset(0% 0% 0% 0%)"],
+          transition: { duration: 1.05, ease: EASE_CINE, delay: sweep(c) },
+        }
+      : { clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 0 } },
+  gone: { clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 0 } },
+};
+const SETTLE: Variants = {
+  hidden: (c: Cue) => ({ y: c.dir > 0 ? 56 : -56, scale: 1.03, transition: { duration: 0 } }),
+  shown: (c: Cue) => ({ y: 0, scale: 1, transition: c.turn ? { duration: 1.35, ease: EASE_CINE, delay: sweep(c) } : { duration: 0 } }),
+  gone: (c: Cue) => ({ y: c.dir > 0 ? -30 : 30, scale: 0.98, transition: { duration: 1.3, ease: EASE_CINE, delay: sweep(c) } }),
+};
+const DUSK: Variants = {
+  hidden: { opacity: 0, transition: { duration: 0 } },
+  shown: { opacity: 0, transition: { duration: 0 } },
+  gone: (c: Cue) => ({ opacity: 0.85, transition: { duration: 1, ease: EASE, delay: sweep(c) } }),
+};
+// the count rolls over as it turns
+const ROLL: Variants = {
+  below: (d: number) => ({ y: d > 0 ? "100%" : "-100%" }),
+  in: { y: "0%", transition: { duration: 0.8, ease: EASE_CINE } },
+  gone: (d: number) => ({ y: d > 0 ? "-100%" : "100%", transition: { duration: 0.8, ease: EASE_CINE } }),
+};
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /** whether this device points (a mouse), or only touches */
 const POINTS = "(hover: hover)";
@@ -78,38 +134,131 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
       live = false;
     };
   }, []);
+
+  const ref = useRef<HTMLElement>(null);
+  // every account's feed is brought in as the section comes within a screen of view (and kept)
+  const near = useInView(ref, { once: true, margin: "0px 0px 100% 0px" });
+  // the cards rise into place as it comes into view
+  const seen = useInView(ref, { once: true, amount: 0.15 });
+
+  // which three are showing, which way it last turned, and the three going under them
+  const per = usePer();
+  const pages = Math.ceil(SHOWN.length / per);
+  const [view, setView] = useState({ page: 0, dir: 1, turn: 0 });
+  const page = Math.min(view.page, pages - 1);
+  const [gone, setGone] = useState<number | null>(null);
+  const turning = useRef(false);
+  const turn = useCallback(
+    (d: 1 | -1) => {
+      if (turning.current || pages < 2) return;
+      turning.current = true;
+      setGone(page);
+      setView((v) => ({ page: (Math.min(v.page, pages - 1) + d + pages) % pages, dir: d, turn: v.turn + 1 }));
+      window.setTimeout(
+        () => {
+          setGone(null);
+          turning.current = false;
+        },
+        reduce ? 0 : SWAP_MS
+      );
+    },
+    [page, pages, reduce]
+  );
+  // on a phone, a swipe across the row turns it
+  const from = useRef<number | null>(null);
+
   return (
-    <section id="accounts" className={`${s.sheet} ${reduce ? "" : s.over}`} aria-labelledby="accounts-title">
+    <section ref={ref} id="accounts" className={`${s.sheet} ${reduce ? "" : s.over}`} aria-labelledby="accounts-title">
       <SectionLabel no="01" id="accounts-title" reduce={reduce}>
         The accounts we run
       </SectionLabel>
-      <ul className={s.row}>
-        {SHOWN.map((a, i) => (
-          <motion.li
-            key={a.handle}
-            initial={reduce ? false : { opacity: 0, y: 70, scale: 0.96 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ ...RISE, delay: (i % 6) * 0.07 }}
-          >
-            <Card account={a} feed={feeds[a.handle]} />
-          </motion.li>
-        ))}
+      {/* every account in the row's places, a turn's worth in each: the ones showing over the ones
+          going, over the rest, clipped shut until they're turned to */}
+      <ul
+        className={s.deck}
+        style={{ gridTemplateColumns: `repeat(${per}, minmax(0, 1fr))` }}
+        onPointerDown={(e) => {
+          if (e.pointerType !== "mouse") from.current = e.clientX;
+        }}
+        onPointerUp={(e) => {
+          if (from.current === null) return;
+          const dx = e.clientX - from.current;
+          from.current = null;
+          if (Math.abs(dx) > SWIPE) turn(dx < 0 ? 1 : -1);
+        }}
+        onPointerCancel={() => (from.current = null)}
+      >
+        {SHOWN.map((a, k) => {
+          const col = k % per;
+          const at = Math.floor(k / per);
+          const state = at === page ? "shown" : at === gone ? "gone" : "hidden";
+          const cue: Cue = { col, per, dir: view.dir, turn: view.turn > 0 };
+          return (
+            <motion.li
+              key={a.handle}
+              className={s.place}
+              style={{ gridColumn: col + 1, gridRow: 1, zIndex: state === "shown" ? 2 : state === "gone" ? 1 : 0 }}
+              custom={cue}
+              variants={DECK}
+              initial={false}
+              animate={reduce && state === "gone" ? "hidden" : state}
+              aria-hidden={state !== "shown"}
+              inert={state !== "shown"}
+            >
+              <motion.div className={s.settle} variants={SETTLE} custom={cue}>
+                <motion.div
+                  className={s.rise}
+                  initial={reduce ? false : { opacity: 0, y: 70, scale: 0.96 }}
+                  animate={seen ? { opacity: 1, y: 0, scale: 1 } : undefined}
+                  transition={{ ...RISE, delay: col * 0.07 }}
+                >
+                  <Card account={a} feed={feeds[a.handle]} near={near} />
+                </motion.div>
+              </motion.div>
+              {/* going under the next: it goes dark */}
+              <motion.span className={s.dusk} variants={DUSK} custom={cue} aria-hidden="true" />
+            </motion.li>
+          );
+        })}
       </ul>
+
+      {/* the way through them: back, which of how many, on */}
+      {pages > 1 && (
+        <nav className={s.queue} aria-label="More accounts">
+          <button type="button" className={`${s.qArrow} ${s.qPrev}`} onClick={() => turn(-1)} aria-label="The accounts before">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M10 3 5 8l5 5" />
+            </svg>
+          </button>
+          <span className={s.qCount} aria-live="polite">
+            <span className={s.qRoll}>
+              <AnimatePresence initial={false} custom={view.dir} mode="popLayout">
+                <motion.span key={page} custom={view.dir} variants={reduce ? undefined : ROLL} initial="below" animate="in" exit="gone">
+                  {pad2(page + 1)}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            <i>/ {pad2(pages)}</i>
+          </span>
+          <button type="button" className={`${s.qArrow} ${s.qNext}`} onClick={() => turn(1)} aria-label="The next accounts">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m6 3 5 5-5 5" />
+            </svg>
+          </button>
+        </nav>
+      )}
     </section>
   );
 }
 
 /** One account: a black card, its frame filled with the grid of its posts and nothing else. */
-function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
+function Card({ account: a, feed, near }: { account: Account; feed?: FeedPost[]; near: boolean }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const [pointed, setPointed] = useState(false);
   // on a phone (nothing to point with), a card is "pointed at" while it's well in view
   const touch = !usePoints();
   const inView = useInView(ref, { amount: 0.6 });
   const on = pointed || (touch && inView);
-  // the feed is brought in as the card comes near (and kept), so it's ready when the card is pointed at
-  const near = useInView(ref, { once: true, amount: 0.15 });
   // the post pointed at plays
   const [play, setPlay] = useState<number | null>(null);
   // its own feed from Instagram, newest first; until there is one, Instagram's embed of it
@@ -163,7 +312,6 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
               title={`${a.name}'s feed on Instagram`}
               width={EMBED_W}
               height={EMBED_H}
-              loading="lazy"
               scrolling="no"
               tabIndex={-1}
               style={{ transform: `scale(${scale})` }}
@@ -181,7 +329,7 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
               <span
                 key={post.id}
                 className={s.cell}
-                style={{ transitionDelay: on ? `${0.25 + (i % 3) * 0.04 + Math.floor(i / 3) * 0.05}s` : "0s" }}
+                style={{ transitionDelay: on ? `${0.08 + (i % 3) * 0.03 + Math.floor(i / 3) * 0.04}s` : "0s" }}
                 onPointerEnter={() => setPlay(i)}
               >
                 {near && <Post post={post} play={on && play === i} />}

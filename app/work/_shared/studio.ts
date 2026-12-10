@@ -1,7 +1,7 @@
 // ===========================================================================
-// THE STUDIO — how to reach it, shown in the footer (footer.tsx), where every
-// "Let's talk" leads (/about#contact). Fill in the details here: an empty one
-// isn't shown.
+// THE STUDIO — how to reach it, shown in the footer (footer.tsx) and on the
+// Let's talk page (app/talk), where every "Let's talk" leads. Fill in the
+// details here: an empty one isn't shown.
 // ===========================================================================
 
 export const STUDIO = {

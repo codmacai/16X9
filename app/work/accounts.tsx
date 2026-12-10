@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import RoomSwitch from "../hero4/room-switch";
-import { Band, rootClass } from "./_shared/chrome";
+import { Band, rootClass, toRoom } from "./_shared/chrome";
 import { WORKS_9X16 } from "./_shared/data";
 import Footer from "./_shared/footer";
 import Intro916 from "./intro-916";
@@ -35,14 +35,15 @@ export default function Accounts() {
     <main className={`${rootClass} ${styles.page}`}>
       <Band
         crumb="Index"
+        room="9x16"
         /* a reel playing: Back closes it first */
         onBack={work !== null ? () => setWork(null) : undefined}
-        center={<RoomSwitch room="9x16" onSwitch={(k) => router.replace(`/work?format=${k}`, { scroll: false })} tone="light" />}
+        center={<RoomSwitch room="9x16" onSwitch={(k) => toRoom(router, k)} onAgain={() => toRoom(router, "9x16")} tone="light" />}
       />
       <Intro916 reduce={reduce} onOpen={setWork} />
       <Accounts916 reduce={reduce} />
-      <Services916 reduce={reduce} />
-      <Footer />
+      <Services916 />
+      <Footer room="9x16" />
       <AnimatePresence>
         {work !== null && <Player key="work" reels={WORKS_9X16.slice(0, 5)} start={work} onClose={() => setWork(null)} dark />}
       </AnimatePresence>

@@ -303,7 +303,7 @@ export default function Detail({
         </motion.div>
 
         {/* ================= the footer ================= */}
-        <Footer />
+        <Footer room="16x9" />
       </div>
     </motion.section>
   );

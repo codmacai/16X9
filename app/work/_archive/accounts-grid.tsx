@@ -106,7 +106,7 @@ export default function Accounts() {
           ))}
         </ul>
       </section>
-      <Services916 reduce={reduce} />
+      <Services916 />
       <Footer />
       <AnimatePresence>
         {reelAcc && reel && (

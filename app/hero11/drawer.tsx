@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { Archivo } from "next/font/google";
+import { talkHere } from "../talk/href";
 import styles from "./hero11.module.css";
 
 // ===========================================================================
@@ -23,7 +24,7 @@ const wide = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-wid
 const LOGO_SRC = "/logo-16x9.svg";
 const FOLDERS = [
   { no: "01", label: "About", line: "Who we are · How we work", href: "/about", poster: "/hero11/about.webp", tab: 0.6 },
-  { no: "02", label: "Contact", line: "Let's tell your story", href: "/about#contact", poster: "/hero11/services.webp", tab: 0.86 },
+  { no: "02", label: "Contact", line: "Let's tell your story", href: "/talk", poster: "/hero11/services.webp", tab: 0.86 },
 ] as const;
 
 const HERO = {
@@ -53,10 +54,12 @@ export default function Drawer({ onClose }: { onClose?: () => void }) {
   // a route folder (Work): the band stays; the line lifts away and the folders
   // sink out of sight, and the page that comes in (on the same paper, under the
   // same band) raises its own line and its own folders in their place
-  const enter = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (!href.startsWith("/")) return;
+  const enter = (e: React.MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (!to.startsWith("/")) return;
     e.preventDefault();
-    if (path === href) return onClose?.();
+    // Let's talk opens in the language of the room you're in
+    const href = to === "/talk" ? talkHere() : to;
+    if (path === href.split(/[?#]/)[0]) return onClose?.();
     router.prefetch(href);
     if (reduce) return router.push(href);
     setLeaving(true);
@@ -84,7 +87,7 @@ export default function Drawer({ onClose }: { onClose?: () => void }) {
           <img src={LOGO_SRC} alt="16x9" />
         </Link>
         <div className={styles.bandEnd}>
-          <a href="/about#contact" className={styles.talk}>
+          <a href="/talk" className={styles.talk} onClick={(e) => enter(e, "/talk")}>
             <span className={styles.talkRoll}>
               <span>Let&apos;s talk</span>
               <span aria-hidden="true">Let&apos;s talk</span>

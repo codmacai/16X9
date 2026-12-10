@@ -1,7 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
 import { SERVICES_9X16, type Service } from "./_shared/data";
 import SectionLabel from "./section-label";
 import s from "./services.module.css";
@@ -12,37 +10,31 @@ import s from "./services.module.css";
 // museum's label is: "Service" and a small 9:16 frame — the shape we make
 // for — at its head; its name large and light; a few sentences on what we do
 // and, under a small label, everything it includes, as a list between fine
-// rules. A card opens from a line across its middle as it comes into view,
-// its words coming up after; pointed at, it lifts a little and the frame's
-// corners close round it. Three across, two rows (two across on a tablet,
+// rules. The cards are simply there, as the page reaches them — nothing comes
+// in; pointed at, one lifts a little and the frame's corners close round it. Three across, two rows (two across on a tablet,
 // one on a phone), each card its name over its words.
 // ===========================================================================
 
-export default function Services916({ reduce }: { reduce: boolean }) {
+export default function Services916() {
   return (
     <section className={s.services} aria-labelledby="services-title">
-      <SectionLabel no="02" id="services-title" reduce={reduce}>
+      {/* there from the start, as the cards are */}
+      <SectionLabel no="02" id="services-title" reduce>
         Our services
       </SectionLabel>
       <div className={s.row3}>
         {SERVICES_9X16.map((sv) => (
-          <Card key={sv.name.join(" ")} sv={sv} reduce={reduce} />
+          <Card key={sv.name.join(" ")} sv={sv} />
         ))}
       </div>
     </section>
   );
 }
 
-function Card({ sv, reduce }: { sv: Service; reduce: boolean }) {
-  // everything on the card goes once, as it comes into view (CSS, .on)
-  const [seen, setSeen] = useState(false);
-
+function Card({ sv }: { sv: Service }) {
+  // open from the first frame (.on): nothing on the card comes in
   return (
-    <motion.article
-      className={`${s.slot} ${seen || reduce ? s.on : ""}`}
-      onViewportEnter={() => setSeen(true)}
-      viewport={{ once: true, amount: 0.2 }}
-    >
+    <article className={`${s.slot} ${s.on}`}>
       <div className={s.hold}>
         {/* the frame's corners, closing round the card as it's pointed at */}
         <i className={s.corners} aria-hidden="true">
@@ -58,9 +50,9 @@ function Card({ sv, reduce }: { sv: Service; reduce: boolean }) {
               <i className={s.glyph} aria-hidden="true" />
             </header>
             <h3 className={s.name}>
-              {sv.name.map((line, k) => (
+              {sv.name.map((line) => (
                 <span key={line} className={s.mask}>
-                  <span className={s.rise} style={{ transitionDelay: `${0.55 + k * 0.08}s` }}>
+                  <span className={s.rise}>
                     {line}
                   </span>
                 </span>
@@ -78,6 +70,6 @@ function Card({ sv, reduce }: { sv: Service; reduce: boolean }) {
           </div>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

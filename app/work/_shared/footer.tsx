@@ -2,7 +2,9 @@
 
 import { type PointerEvent as ReactPointerEvent } from "react";
 import { motion, useMotionValue, useSpring, type Transition, type Variants } from "framer-motion";
-import { OFFICES, STUDIO } from "./studio";
+import Link from "next/link";
+import { talkHref } from "../../talk/href";
+import { OFFICES } from "./studio";
 import s from "./footer.module.css";
 
 // ===========================================================================
@@ -10,13 +12,13 @@ import s from "./footer.module.css";
 // a film's page): a screen of black that closes the page, with room to
 // breathe. At its head the call, set large — LET'S MAKE SOMETHING WORTH
 // WATCHING. — beside it "Let's talk", a large circle that leans after the
-// pointer on a spring and mails the studio. Under them the two partnership
+// pointer on a spring and opens the Let's talk page (/talk), in the language
+// of the room the page is in. Under them the two partnership
 // headquarters, each on its own warm-white card (our cards), its e-mail,
 // address and phone in rows. Along the foot, a hairline, then the mark, the
 // rights, the line and the way back to the top. Everything comes in on a
 // spring as it comes into view, one after another. The details live in
-// studio.ts. On the About page it is the contact section itself: every
-// "Let's talk" (/about#contact) lands here.
+// studio.ts. On the About page it is the contact section itself (#contact).
 // ===========================================================================
 
 const SPRING: Transition = { type: "spring", stiffness: 70, damping: 15, mass: 1 };
@@ -36,7 +38,9 @@ const CIRCLE: Variants = {
   in: { opacity: 1, scale: 1, transition: { ...SPRING, delay: 0.35 } },
 };
 
-export default function Footer() {
+const TalkLink = motion.create(Link);
+
+export default function Footer({ room }: { room?: string | null }) {
   // the circle leans after the pointer, on a spring
   const mx = useMotionValue(0);
   const my = useMotionValue(0);
@@ -71,9 +75,9 @@ export default function Footer() {
           </h2>
         </div>
 
-        <motion.a
+        <TalkLink
           className={s.talk}
-          href={`mailto:${STUDIO.email}`}
+          href={talkHref(room)}
           variants={CIRCLE}
           style={{ x, y }}
           onPointerMove={lean}
@@ -82,7 +86,7 @@ export default function Footer() {
           <span className={s.talkIn}>
             Let&apos;s talk <i aria-hidden="true">↗</i>
           </span>
-        </motion.a>
+        </TalkLink>
       </div>
 
       {/* the two headquarters, a card each */}

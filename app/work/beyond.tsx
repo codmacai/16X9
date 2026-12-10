@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { AnimatePresence, motion, useReducedMotion, type Transition, type Variants } from "framer-motion";
 import { useRouter } from "next/navigation";
 import RoomSwitch from "../hero4/room-switch";
-import { Band, EASE, EASE_CINE, rootClass } from "./_shared/chrome";
+import { Band, EASE, EASE_CINE, rootClass, toRoom } from "./_shared/chrome";
 import { BEYOND_CATEGORIES, BEYOND_FILMS, stillFor, type BeyondFilm } from "./_shared/data";
 import { takeDoor, type Entry } from "./_shared/door";
 import { startMuted } from "./brand-shared";
@@ -141,7 +141,8 @@ export default function Beyond() {
     <main className={`${rootClass} ${s.page}`}>
       <Band
         crumb="Index"
-        center={<RoomSwitch room="beyond" onSwitch={(k) => router.replace(`/work?format=${k}`, { scroll: false })} tone="light" />}
+        room="beyond"
+        center={<RoomSwitch room="beyond" onSwitch={(k) => toRoom(router, k)} onAgain={() => toRoom(router, "beyond")} tone="light" />}
       />
 
       <div className={s.room}>
