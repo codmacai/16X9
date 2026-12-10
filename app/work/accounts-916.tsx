@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useInView, type Transition } from "framer-motion";
 import { ACCOUNTS, instagramOf, type Account } from "./_shared/data";
 import type { FeedPost } from "./_shared/instagram";
-import ReelMedia from "./reel-media";
 import SectionLabel from "./section-label";
 import s from "./accounts-916.module.css";
 
@@ -12,30 +11,30 @@ import s from "./accounts-916.module.css";
 // WORK, 9x16 — the accounts we run, rising as a sheet over the opening
 // (intro-916.tsx) as the page scrolls. Each account is a black card with a
 // slim 9:16 frame inset in it, outlined in a hairline, and the frame holds the
-// grid of the account's posts and nothing else — three across, as the app's
-// Reels tab has them, filling the whole frame (nine fill it exactly; fewer
-// stand taller); name and handle underneath. All six in one row, as wide as
-// the services under them (services-916.tsx), each two cards over one service
-// card; three to a row on a tablet, two on a phone. Each card rises into place
-// as it comes into view, its grid wiping up in its frame after it.
+// account's grid exactly as Instagram shows it and nothing else — no picture,
+// no name, no counts: its latest twelve posts, newest first, three across in
+// Instagram's 3:4 tiles (four rows of them fill the frame exactly), an album or
+// a reel marked in its corner as Instagram marks them; name and handle
+// underneath. All six in one row, as wide as the services under them
+// (services-916.tsx); three to a row on a tablet, two on a phone. Each card
+// rises into place as it comes into view, its grid wiping up in its frame
+// after it.
 //
 // Point at one and the card lifts and its edge lights, and the post pointed
-// at plays. A click anywhere on the card opens the account on Instagram, in a
-// new tab.
+// at plays if it's a video. A click anywhere on the card opens the account on
+// Instagram, in a new tab.
 //
-// The posts are the account's own feed on Instagram, its latest nine, read
-// through Instagram's official API by the site's server (/api/instagram,
-// _shared/instagram.ts: each account needs its token set). The pointed-at post,
-// if it's a video, plays. Until an account's token is set (or if Instagram
-// doesn't answer) its grid is its `reels` in data.ts instead: a reel on
-// Instagram (shown through Instagram's own embed of it) or a video we host.
-// Instagram's embed of a whole profile can't be used here: it brings its own
-// header and only two rows of posts, and nothing in it can be cut to a grid.
+// The posts are read through Instagram's official API by the site's server
+// (/api/instagram, _shared/instagram.ts): once the studio's own Instagram
+// account is connected there, every account's feed comes in, nothing needed
+// from the clients. Until then (or for an account Instagram won't give) the
+// frame holds the account's logo — never posts standing in for its own.
 // Only real accounts are shown (demo ones hold no account of ours).
 // ===========================================================================
 
 const SHOWN = ACCOUNTS.filter((a) => !a.demo);
-const MAX = 9; // three rows of three fill a 9:16 frame exactly
+const MAX = 12; // four rows of three, in Instagram's 3:4 tiles, fill a 9:16 frame exactly
+const ROWS = 4;
 
 const RISE: Transition = { type: "spring", stiffness: 80, damping: 17, mass: 1 };
 
@@ -103,10 +102,9 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
   const near = useInView(ref, { once: true, amount: 0.15 });
   // the post pointed at plays
   const [play, setPlay] = useState<number | null>(null);
-  // its own feed from Instagram; until there is one, the posts listed for it
+  // its own feed from Instagram, newest first
   const own = feed?.slice(0, MAX) ?? [];
-  const listed = own.length ? [] : (a.reels ?? []).slice(0, MAX);
-  const count = own.length || listed.length;
+  const count = own.length;
 
   return (
     <a
@@ -126,7 +124,7 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
       onBlur={() => setPointed(false)}
     >
       <span className={s.frame}>
-        {/* no posts yet at all: the account's logo (or its name) holds the frame */}
+        {/* no feed yet: the account's logo (or its name) holds the frame */}
         {count === 0 &&
           (a.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -137,27 +135,20 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
             </span>
           ))}
 
-        {/* the grid, and nothing else: it wipes up from the foot of the frame as the card comes in,
-            and fills it */}
+        {/* the grid as Instagram has it, and nothing else: it wipes up from the foot of the frame as
+            the card comes in, and fills it (an account with fewer than twelve leaves the rest dark, as
+            Instagram does) */}
         {count > 0 && (
-          <span
-            className={`${s.grid} ${near ? s.gridOn : ""}`}
-            style={{ gridTemplateRows: `repeat(${Math.ceil(count / 3)}, minmax(0, 1fr))` }}
-            aria-hidden="true"
-          >
-            {Array.from({ length: count }, (_, i) => (
+          <span className={`${s.grid} ${near ? s.gridOn : ""}`} style={{ gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))` }} aria-hidden="true">
+            {own.map((post, i) => (
               <span
-                key={own[i]?.id ?? i}
-                className={`${s.cell} ${own.length ? s.cellOwn : ""}`}
+                key={post.id}
+                className={s.cell}
                 style={{ transitionDelay: near ? `${0.35 + (i % 3) * 0.05 + Math.floor(i / 3) * 0.07}s` : "0s" }}
                 onPointerEnter={() => setPlay(i)}
               >
-                {near &&
-                  (own.length ? (
-                    <Post post={own[i]} play={on && play === i} />
-                  ) : (
-                    <ReelMedia reel={listed[i]} live={on && play === i} play={on && play === i} />
-                  ))}
+                {near && <Post post={post} play={on && play === i} />}
+                {post.kind !== "photo" && <Mark kind={post.kind} />}
               </span>
             ))}
           </span>
@@ -172,7 +163,8 @@ function Card({ account: a, feed }: { account: Account; feed?: FeedPost[] }) {
   );
 }
 
-/** One post from the account's own feed: its picture, and a video playing while it's pointed at. */
+/** One post from the account's own feed: its picture, and a video playing while it's pointed at
+ *  (a video Instagram gives without a cover shows its own first frame). */
 function Post({ post, play }: { post: FeedPost; play: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   useEffect(() => {
@@ -183,20 +175,38 @@ function Post({ post, play }: { post: FeedPost; play: boolean }) {
   }, [play]);
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={s.media} src={post.image} alt="" draggable={false} loading="lazy" referrerPolicy="no-referrer" />
+      {post.image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className={s.media} src={post.image} alt="" draggable={false} loading="lazy" referrerPolicy="no-referrer" />
+      )}
       {post.video && (
         <video
           ref={videoRef}
-          className={`${s.media} ${play ? s.mediaOn : s.mediaOff}`}
-          src={post.video}
+          className={`${s.media} ${play || !post.image ? s.mediaOn : s.mediaOff}`}
+          src={post.image ? post.video : `${post.video}#t=0.1`}
           poster={post.image}
           muted
           loop
           playsInline
-          preload="none"
+          preload={post.image ? "none" : "metadata"}
         />
       )}
     </>
+  );
+}
+
+/** The mark Instagram puts in a tile's corner: an album's stacked frames, or a reel's clapper. */
+function Mark({ kind }: { kind: "album" | "reel" }) {
+  return (
+    <svg className={s.mark} viewBox="0 0 24 24" aria-hidden="true">
+      {kind === "album" ? (
+        <path d="M8 4.5h9.5A2.5 2.5 0 0 1 20 7v9.5M5.5 7.5h9A1.5 1.5 0 0 1 16 9v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 18V9a1.5 1.5 0 0 1 1.5-1.5Z" />
+      ) : (
+        <>
+          <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+          <path d="M3.5 8.5h17M9 3.5l3 5M14.5 3.5l3 5M10.5 12v5l4.2-2.5Z" />
+        </>
+      )}
+    </svg>
   );
 }

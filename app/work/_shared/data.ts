@@ -244,12 +244,14 @@ export type Account = {
   followers: string;
   posts: number;
   /** the brand's logo (its Instagram picture; cut from a screenshot for now, swap in the real file).
-   *  Without one, the account's card shows its name. */
+   *  Its card on the 9x16 page shows it until the account's own feed comes in from Instagram
+   *  (_shared/instagram.ts); without one, the card shows its name. */
   logo?: string;
-  /** its posts, the grid that fills its card's frame when pointed at (up to nine; nine fill it
-   *  exactly). Either reels on Instagram, listed by id with `ig(...)` (from instagram.com/reel/<id>/),
-   *  or the account's own reel files (vertical MP4s) in /public/work/reels/<handle>/. The studio's
-   *  films stand in (`standIn`) until an account's are listed. */
+  /** reels picked for it, for the views that play an account's reels one by one (profile.tsx, the
+   *  heroes): reels on Instagram, listed by id with `ig(...)` (from instagram.com/reel/<id>/), or the
+   *  account's own reel files (vertical MP4s) in /public/work/reels/<handle>/. The studio's films
+   *  stand in (`standIn`) until an account's are listed. The cards on the 9x16 page don't use them:
+   *  they show the account's own feed. */
   reels?: Reel[];
   /** a demo account, holding a place until a real one comes in: no Instagram link, no counts */
   demo?: boolean;

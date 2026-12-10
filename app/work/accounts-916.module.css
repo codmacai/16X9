@@ -135,14 +135,15 @@
   text-transform: uppercase;
 }
 
-/* the grid: three across, filling the frame inside its hairline; it wipes up from the foot */
+/* the grid as Instagram has it: three across in 3:4 tiles, filling the frame inside its hairline
+   (four rows fill a 9:16 frame); it wipes up from the foot */
 .grid {
   position: absolute;
   z-index: 2;
   inset: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
+  gap: 2px;
   overflow: hidden;
   background: #000;
   clip-path: inset(100% 0 0 0);
@@ -153,7 +154,8 @@
   clip-path: inset(0 0 0 0);
 }
 
-/* each post settles in after the wipe, a beat after the one before */
+/* each post settles in after the wipe, a beat after the one before; its picture fills the tile,
+   cut to it from the middle, as Instagram cuts it */
 .cell {
   position: relative;
   min-height: 0;
@@ -171,17 +173,21 @@
   transform: none;
 }
 
-/* the stand-ins carry black bands: far enough in that they fall outside */
-.cell img,
-.cell video {
-  scale: 1.4;
-}
-
-/* a post from the account's own feed: its picture filling the tile, cut to it from the middle;
-   a video over it, coming in while it plays */
-.cellOwn img,
-.cellOwn video {
-  scale: none;
+/* an album or a reel, marked in its corner as Instagram marks them */
+.mark {
+  position: absolute;
+  z-index: 1;
+  top: 5%;
+  right: 6%;
+  width: clamp(9px, 17%, 18px);
+  height: auto;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.5));
+  pointer-events: none;
 }
 
 .media {
