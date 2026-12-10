@@ -1,0 +1,291 @@
+/* WORK, 9x16 — the accounts we run (accounts-916.tsx): black cards, each a slim 9:16 frame with the
+   brand's logo, rising as a sheet over the opening; pointed at, the account's posts fill the frame as
+   a grid. As wide as the services under them (services.module.css), each two cards over one of
+   theirs. */
+
+.sheet {
+  --paper: #f6f4f0;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  scroll-margin-top: var(--band);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(40px, 6.5vh, 70px);
+  padding: clamp(56px, 10vh, 110px) var(--ui) clamp(90px, 14vh, 150px);
+  box-sizing: border-box;
+  background: #050505;
+  color: var(--paper);
+}
+
+/* rising over the opening, which holds behind it: the sheet starts a screen up, so it comes up from
+   the foot of the screen as soon as the page moves — the next reel over the last */
+.over {
+  position: relative;
+  z-index: 3;
+  min-height: 100svh; /* a screen at least: it covers the opening as it holds behind */
+  margin-top: -100svh;
+  border-radius: clamp(20px, 2.4vw, 32px) clamp(20px, 2.4vw, 32px) 0 0;
+  box-shadow:
+    inset 0 1px 0 rgb(246 244 240 / 0.14),
+    0 -30px 80px rgb(0 0 0 / 0.75);
+}
+
+/* all six in a row, as wide as the services, with their gap: each two cards over one service card */
+.row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(30px, 5vh, 56px) clamp(16px, 2vw, 28px);
+  width: 100%;
+  max-width: 1280px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* the cards in a row all as tall as the tallest (a long name runs to two lines) */
+.row > li {
+  display: flex;
+}
+
+.row > li > .item {
+  flex: 1;
+}
+
+/* a dark lit surface, its edge catching the light, the frame (9:16) inset in it with the account's
+   name and handle at its foot */
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: clamp(10px, 0.9vw, 14px) clamp(10px, 0.9vw, 14px) clamp(16px, 1.6vw, 22px);
+  border-radius: 6px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 120% 60% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%),
+    linear-gradient(180deg, #151515, #0b0b0b);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 24px 50px -24px rgb(0 0 0 / 0.9);
+  color: var(--paper);
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+  transition:
+    transform 0.8s var(--ease),
+    box-shadow 0.6s ease;
+}
+
+/* the frame: a hairline 9:16, the brand's logo at its centre */
+.frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  margin-bottom: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #050505;
+  /* keeps the grid's corners clipped in Safari */
+  transform: translateZ(0);
+}
+
+/* its hairline, drawn over whatever is in it */
+.frame::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.12);
+  transition: box-shadow 0.6s var(--ease);
+  pointer-events: none;
+}
+
+/* the logo: its Instagram picture, in a circle */
+.logo {
+  position: relative;
+  z-index: 1;
+  width: 68%;
+  max-width: none;
+  aspect-ratio: 1;
+  object-fit: cover;
+  clip-path: circle(48.5% at 50% 50%);
+  transition:
+    transform 0.9s var(--ease),
+    opacity 0.4s ease;
+}
+
+/* no picture yet: the account's name in a hairline circle */
+.logoName {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 14%;
+  clip-path: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.22);
+  text-align: center;
+  font-size: clamp(11px, 0.95vw, 15px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.stats {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 7.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.5;
+}
+
+/* the grid: three across, filling the frame inside its hairline; it wipes up from the foot */
+.grid {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  background: #000;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.9s var(--ease);
+}
+
+.gridOn {
+  clip-path: inset(0 0 0 0);
+}
+
+/* each post settles in after the wipe, a beat after the one before */
+.cell {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #111;
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity 0.5s ease,
+    transform 0.9s var(--ease);
+}
+
+.gridOn .cell {
+  opacity: 1;
+  transform: none;
+}
+
+/* the stand-ins carry black bands: far enough in that they fall outside */
+.cell img,
+.cell video {
+  scale: 1.4;
+}
+
+/* name and handle under the frame; tracked type centred true (the tracking after its last letter
+   given back before its first), the handle's arrow hanging off its end */
+.name {
+  padding-left: 0.22em;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.handle {
+  position: relative;
+  padding-left: 0.12em;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  opacity: 0.5;
+  transition: opacity 0.4s ease;
+}
+
+.handle i {
+  position: absolute;
+  left: 100%;
+  margin-left: 0.5em;
+  display: inline-block;
+  font-style: normal;
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition:
+    opacity 0.4s ease,
+    transform 0.5s var(--ease);
+}
+
+/* ===== pointed at: the card lifts and its edge lights; the logo steps back as the grid comes up ===== */
+.itemOn {
+  transform: translateY(-6px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 0 0 1px rgb(246 244 240 / 0.28),
+    0 30px 60px -24px rgb(0 0 0 / 0.95);
+}
+
+.itemOn .frame::after {
+  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.3);
+}
+
+.itemOn .logo {
+  transform: scale(0.88);
+  opacity: 0;
+}
+
+.itemOn .handle {
+  opacity: 0.9;
+}
+
+.itemOn .handle i {
+  opacity: 1;
+  transform: none;
+}
+
+.item:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    0 0 0 2px var(--paper);
+}
+
+/* tablets: three to a row */
+@media (max-width: 1080px) {
+  .row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* phones: two to a row */
+@media (max-width: 760px) {
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 14px;
+  }
+  .item {
+    padding: 8px 8px 14px;
+  }
+  .stats {
+    bottom: 10px;
+    font-size: 7px;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .logo,
+  .grid,
+  .cell {
+    transition: none;
+  }
+}

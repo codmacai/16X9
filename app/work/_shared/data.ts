@@ -244,10 +244,12 @@ export type Account = {
   followers: string;
   posts: number;
   /** the brand's logo (its Instagram picture; cut from a screenshot for now, swap in the real file).
-   *  Without one, the account shows its name until its live feed loads. */
+   *  Without one, the account's card shows its name. */
   logo?: string;
-  /** its reels, played in its frame when pointed at. Stand-ins for now: drop the account's real
-   *  reel files (vertical MP4s) in /public/work/reels/<handle>/ and list them here. */
+  /** its posts, the grid that fills its card's frame when pointed at (up to nine; nine fill it
+   *  exactly). Either reels on Instagram, listed by id with `ig(...)` (from instagram.com/reel/<id>/),
+   *  or the account's own reel files (vertical MP4s) in /public/work/reels/<handle>/. The studio's
+   *  films stand in (`standIn`) until an account's are listed. */
   reels?: Reel[];
   /** a demo account, holding a place until a real one comes in: no Instagram link, no counts */
   demo?: boolean;
@@ -290,9 +292,9 @@ export const ACCOUNTS: Account[] = [
   { name: "Amer Lounge", handle: "amerlounge", followers: "10K", posts: 148, logo: "/work/accounts/amerlounge.webp", reels: standIn(5, 9, 14, 1, 6, 10, 15, 3, 8) },
   { name: "Business Lounge", handle: "businesslounge.ae", followers: "8,508", posts: 309, logo: "/work/accounts/businesslounge.webp", reels: standIn(8, 12, 4, 15, 2, 7, 11, 13, 6) },
   { name: "Business Avenue", handle: "businessavenue.ae", followers: "7,309", posts: 99, logo: "/work/accounts/businessavenue.webp", reels: standIn(6, 10, 13, 2, 4, 9, 1, 14, 7) },
-  // the newest two: shown by their live feed; add their counts and logos as for the others
-  { name: "By Together Events", handle: "bytogetherevents", followers: "", posts: 0 },
-  { name: "Dlish", handle: "dlish.ae", followers: "", posts: 0 },
+  // the newest two: add their counts, logos and reels as for the others
+  { name: "By Together Events", handle: "bytogetherevents", followers: "", posts: 0, reels: standIn(9, 3, 12, 7, 14, 2, 10, 5, 15) },
+  { name: "Dlish", handle: "dlish.ae", followers: "", posts: 0, reels: standIn(4, 11, 8, 1, 13, 6, 9, 15, 3) },
   // demo accounts for now, under the logos of brands the studio has made films for (their own
   // profile pictures, drawn from the logo files) — replace each with a real account we run
   ...([

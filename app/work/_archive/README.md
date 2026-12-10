@@ -1,10 +1,17 @@
 # 9x16 work — archived
 
-The 9x16 page as it was before it opened on the live feeds, kept here as it was (a folder starting with
-`_` is never a page of its own). `accounts-grid.tsx` is that whole page: the opening frame of reels
-(`intro-916.tsx`), the accounts as black cards with their reels (`account-reels.tsx`), and an account
-opened in the page as its Instagram profile (`profile.tsx`, `reel-media.tsx`). To bring it back, have
+Earlier versions of the 9x16 page, kept as they were (a folder starting with `_` is never a page of its
+own). `accounts-grid.tsx` is the page as it first was: the opening frame of reels (`../intro-916.tsx`,
+in use again), the accounts as black cards with their reels (`account-reels.tsx`), and an account
+opened in the page as its Instagram profile (`../profile.tsx`). To bring it back, have
 `app/work/page.tsx` render it in place of `Accounts`.
+
+## The accounts as cards with the live profile feed
+
+`live-cards-916.tsx` (with `live-cards.module.css`) opened the page on the accounts as black cards,
+three to a row, with each account's live Instagram profile embed coming up in its frame on hover.
+Instagram's profile embed brings its own header and only two rows of posts, so the grid of posts in
+`../accounts-916.tsx` took its place.
 
 ## The opening as a line of phones
 

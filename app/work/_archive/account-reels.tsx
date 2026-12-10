@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import type { Reel } from "../_shared/data";
-import ReelMedia from "./reel-media";
-import { Views } from "./profile";
+import ReelMedia from "../reel-media";
+import { Views } from "../profile";
 import styles from "./accounts-grid.module.css";
 
 // An account's reels in its 9:16 frame on the 9x16 page (accounts.tsx), only

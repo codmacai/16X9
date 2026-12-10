@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { reelEmbed, stillFor, type Reel } from "../_shared/data";
+import { reelEmbed, stillFor, type Reel } from "./_shared/data";
 import styles from "./reel-media.module.css";
 
 // A reel's picture in a 9:16 box. A video we host shows its still (and plays while pointed at, if

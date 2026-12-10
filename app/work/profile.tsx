@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { instagramOf, reelLink, stillFor, type Account, type Reel } from "../_shared/data";
+import { instagramOf, reelLink, stillFor, type Account, type Reel } from "./_shared/data";
 import ReelMedia from "./reel-media";
 import styles from "./profile.module.css";
 

@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useInView, type Transition, type Variants } from "framer-motion";
-import { EASE } from "./_shared/chrome";
-import { ACCOUNTS, instagramOf, profileEmbed, type Account } from "./_shared/data";
-import s from "./live.module.css";
+import { EASE } from "../_shared/chrome";
+import { ACCOUNTS, instagramOf, profileEmbed, type Account } from "../_shared/data";
+import s from "./live-cards.module.css";
 
 // ===========================================================================
 // WORK, 9x16 — the opening: the accounts we run. "Made for the scroll." over
