@@ -1,93 +1,244 @@
-/* LET'S TALK (talk.tsx) — a ruled page on ink: a small label, the room's line set huge and centred,
-   each line between full-width hairlines with its capitals touching both; at the foot the e-mail
-   and the phone set large between rules, and a quiet line under them. */
+/* LET'S TALK (talk.tsx) — paper and ink, an editorial page on a twelve-column grid: the label and
+   the rooms in the first three columns; the sentence, a line, and the e-mail across the rest; at the
+   foot, over one hairline, where we are in three quiet columns, then the rights. One typeface (the
+   brand's), one large thing, lots of air. */
 
-.page {
-  --rule: rgb(247 242 238 / 0.42);
-  --mute: rgb(247 242 238 / 0.55);
-  display: grid;
-  grid-template-rows: 1fr auto;
+.page.page {
+  --mute: rgb(10 10 10 / 0.5);
+  --rule: rgb(10 10 10 / 0.14);
+  --gap: clamp(16px, 2vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(40px, 7vh, 112px);
   min-height: 100vh;
   min-height: 100svh;
-  padding-top: var(--band);
   box-sizing: border-box;
+  padding: calc(var(--band) + clamp(32px, 9vh, 128px)) var(--ui) clamp(18px, 3vh, 30px);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.page ::selection {
   background: var(--ink);
-  overflow-x: clip;
+  color: var(--paper);
 }
 
-/* ================= the line ================= */
-
-.hero {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: stretch;
-  gap: clamp(26px, 5vh, 52px);
-  padding: clamp(32px, 7vh, 80px) 0;
-}
-
-.tag {
+/* small, wide-set labels */
+.lab {
   margin: 0;
-  text-align: center;
-  font-size: 11px;
-  letter-spacing: 0.32em;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--mute);
-  animation: fade 1s var(--ease) 0.2s both;
 }
 
-.head {
-  /* fitted in talk.tsx; this is the first guess, before the fonts are in */
-  font-size: var(--size, min(9.4vw, 17svh));
-  margin: 0;
+/* everything but the sentence fades up, a beat apart (delays set inline) */
+.in {
+  animation: up 0.9s var(--ease) both;
+}
+
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ================= the top ================= */
+
+.top {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
+  align-items: start;
+}
+
+.side {
+  grid-column: 1 / 4;
   display: flex;
   flex-direction: column;
-  font-weight: 400;
-  letter-spacing: -0.035em;
-  text-transform: uppercase;
-  text-align: center;
+  gap: 22px;
+  padding-top: 0.6em; /* level with the sentence's first capitals */
 }
 
-/* a line between two rules: the box is the capitals' height, so they touch both */
-.row {
-  position: relative;
-  display: block;
-  overflow: hidden; /* the line rises into it from the rule below */
-  line-height: 0.74; /* where the box can't be trimmed to the capitals */
-  text-box: trim-both cap alphabetic;
+/* the rooms, as a small index */
+.rooms {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
-/* the rule over each line, and under the last: drawn out from the middle */
-.row::before,
-.head::after {
+.room {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  opacity: 0.38;
+  transition: opacity 0.35s var(--ease);
+}
+
+.room::before {
   content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  align-self: center;
+  width: 0;
   height: 1px;
-  background: var(--rule);
-  transform-origin: 50% 50%;
-  animation: draw 1.3s var(--ease-cine) both;
-  animation-delay: calc(0.15s + var(--i, 0) * 0.1s);
+  margin-right: -10px;
+  background: currentColor;
+  transition:
+    width 0.5s var(--ease),
+    margin 0.5s var(--ease);
+}
+
+.room i {
+  font-style: normal;
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.room:hover,
+.room:focus-visible {
+  opacity: 0.75;
+  outline: none;
+}
+
+.room[aria-pressed="true"] {
+  opacity: 1;
+  cursor: default;
+}
+
+.room[aria-pressed="true"]::before {
+  width: 18px;
+  margin-right: 0;
+}
+
+.say {
+  grid-column: 4 / -1;
+  min-width: 0;
+}
+
+.sayIn {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 3vh, 30px);
 }
 
 .head {
-  position: relative;
+  margin: 0;
+  font-size: clamp(40px, 5.9vw, 112px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
 }
 
-.head::after {
-  top: auto;
-  bottom: 0;
-  --i: 3;
+.mask {
+  display: block;
+  overflow: hidden;
+  padding: 0 0.06em 0.09em 0; /* the descenders, and the last letter */
+  margin-bottom: -0.09em;
 }
 
 .line {
   display: inline-block;
   white-space: nowrap;
-  padding: 0 0.04em; /* the last letter, tight-set */
-  animation: rise 1.15s var(--ease) both;
-  animation-delay: calc(0.55s + var(--i, 0) * 0.09s);
+}
+
+.lede {
+  margin: 0;
+  max-width: 46ch;
+  font-size: clamp(14px, 1.1vw, 16.5px);
+  line-height: 1.6;
+  color: var(--mute);
+}
+
+/* the e-mail: the page's one action. A hairline under it at rest; pointed at, ink draws over it */
+.reach {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 14px 26px;
+  margin-top: clamp(34px, 6.4vh, 72px);
+}
+
+.mail {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding-bottom: 0.12em;
+  font-size: clamp(24px, 2.7vw, 46px);
+  letter-spacing: -0.03em;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 100% / 0 1px no-repeat,
+    linear-gradient(var(--rule), var(--rule)) 0 100% / 100% 1px no-repeat;
+  transition: background-size 0.7s var(--ease);
+}
+
+.mailArrow {
+  font-size: 0.62em;
+  transition: transform 0.5s var(--ease);
+}
+
+.mail:hover,
+.mail:focus-visible {
+  background-size:
+    100% 1px,
+    100% 1px;
+  outline: none;
+}
+
+.mail:hover .mailArrow,
+.mail:focus-visible .mailArrow {
+  transform: translate(0.12em, -0.12em);
+}
+
+.copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.copy:hover,
+.copy:focus-visible {
+  color: var(--ink);
+  outline: none;
+}
+
+/* ================= the foot ================= */
+
+.foot {
+  position: relative;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 5vh, 56px);
+  padding-top: clamp(18px, 2.6vh, 26px);
+}
+
+.rule {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--rule);
+  transform-origin: left;
+  animation: draw 1.4s var(--ease-cine) 0.5s both;
 }
 
 @keyframes draw {
@@ -96,130 +247,144 @@
   }
 }
 
-@keyframes rise {
-  from {
-    transform: translateY(105%);
-  }
+.places {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
+  row-gap: 28px;
 }
 
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
+.places > .lab {
+  grid-column: 1 / 4;
 }
 
-/* ================= the foot ================= */
-
-.foot {
+.place {
+  grid-column: span 3;
   display: flex;
   flex-direction: column;
-  gap: clamp(18px, 3vh, 28px);
-  padding: 0 var(--ui) clamp(20px, 3.6vh, 36px);
-  animation: fade 1s var(--ease) 1s both;
+  align-items: flex-start;
+  gap: 3px;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
 }
 
-.reach {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(20px, 3vw, 48px);
+.place a {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.5s var(--ease);
 }
 
-/* a label and a value between two rules */
-.item {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  min-width: 0;
-}
-
-.itemLab {
-  flex: none;
-  padding-bottom: 5px;
-  font-size: 10px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
-.itemVal {
-  min-width: 0;
-  font-size: clamp(20px, 2.6vw, 46px);
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 0.74;
-  text-box: trim-both cap alphabetic;
-  transition: opacity 0.35s var(--ease);
-}
-
-.item:hover .itemVal,
-.item:focus-visible .itemVal {
-  opacity: 0.6;
-}
-
-.item:focus-visible {
+.place a:hover,
+.place a:focus-visible {
+  background-size: 100% 1px;
   outline: none;
 }
 
-.quiet {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 24px;
+.placeName {
+  margin-bottom: 6px;
   font-size: 10.5px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--mute);
 }
 
-.quiet a span {
-  margin-right: 6px;
+.clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
 }
 
-.quiet a:hover {
-  color: var(--paper);
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(10 10 10 / 0.25);
 }
 
-/* ================= narrow ================= */
+.dot[data-in] {
+  background: #2fb562;
+}
 
-@media (max-width: 760px) {
-  .reach {
+.rights {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 10.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+/* ================= narrower ================= */
+
+@media (max-width: 1100px) {
+  .place {
+    grid-column: span 4;
+  }
+  .places > .lab {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .top {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+    row-gap: clamp(28px, 5vh, 44px);
   }
-  .item {
+  .side {
+    grid-column: 1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-top: 0;
+  }
+  .rooms {
+    flex-direction: row;
+    gap: 18px;
+  }
+  .room i {
+    display: none;
+  }
+  .room::before {
+    display: none;
+  }
+  .say {
+    grid-column: 1;
+  }
+  .head {
+    font-size: clamp(36px, 10.4vw, 72px);
+  }
+  .line {
+    white-space: normal;
+  }
+  .places {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .place,
+  .places > .lab {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .rights {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding-top: 10px;
-  }
-  .item + .item {
-    border-top: 0;
-  }
-  .itemVal {
-    font-size: clamp(20px, 6.4vw, 30px);
-    padding-bottom: 12px;
-  }
-  .itemLab {
-    padding-bottom: 0;
-  }
-  .quiet {
-    flex-direction: column;
+    gap: 6px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tag,
-  .line,
-  .row::before,
-  .head::after,
-  .foot {
+  .in,
+  .rule {
     animation: none;
+  }
+  .room,
+  .room::before,
+  .mail,
+  .mailArrow,
+  .place a {
+    transition: none;
   }
 }

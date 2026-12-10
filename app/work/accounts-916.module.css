@@ -9,9 +9,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: clamp(26px, 4.4vh, 50px);
-  padding: clamp(56px, 10vh, 110px) var(--ui) clamp(70px, 11vh, 120px);
+  justify-content: flex-start; /* from the top, under the band: the row and the way through it fill the screen below it */
+  gap: clamp(16px, 2.4vh, 30px);
+  padding: clamp(24px, 3.4vh, 56px) clamp(16px, 2.2vw, 36px) clamp(40px, 6vh, 90px);
   box-sizing: border-box;
   background: #050505;
   color: var(--paper);
@@ -31,13 +31,13 @@
 }
 
 /* the row: every account in its place, a turn's worth showing at a time (accounts-916.tsx lays them
-   out: three across, two on a tablet, one on a phone), sized so the row and the way through it sit on
-   one screen, and never wider than the services under them */
+   out: three across, two on a tablet, one on a phone), as wide as the row and the way through it can
+   be and still sit on one screen under the band, the cards well apart */
 .deck {
-  --gapx: clamp(16px, 2vw, 28px);
+  --gapx: clamp(18px, 2.8vw, 52px);
   display: grid;
   column-gap: var(--gapx);
-  width: min(100%, 1280px, max(820px, calc((100svh - 410px) * 9 / 16 * 3 + 84px + 2 * var(--gapx))));
+  width: min(100%, 1560px, max(800px, calc((100svh - 340px) * 9 / 16 * 3 + 84px + 2 * var(--gapx))));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -56,6 +56,12 @@
   display: flex;
   flex: 1;
 }
+
+/* a turn moves it on a layer of its own, so it's never redrawn as it settles */
+.settle {
+  will-change: transform;
+}
+
 
 .rise > .item {
   flex: 1;
@@ -159,6 +165,7 @@
 /* a dark lit surface, its edge catching the light, the frame (9:16) inset in it with the account's
    name and handle at its foot */
 .item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -166,7 +173,6 @@
   padding: clamp(10px, 0.9vw, 14px) clamp(10px, 0.9vw, 14px) clamp(16px, 1.6vw, 22px);
   border-radius: 6px;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     radial-gradient(ellipse 120% 60% at 50% 0%, rgb(255 255 255 / 0.07), transparent 70%),
     linear-gradient(180deg, #151515, #0b0b0b);
   box-shadow:
@@ -177,9 +183,24 @@
   text-decoration: none;
   outline: none;
   cursor: pointer;
-  transition:
-    transform 0.8s var(--ease),
-    box-shadow 0.6s ease;
+  transition: transform 0.8s var(--ease);
+}
+
+/* lit: its edge and the deeper shadow of the lift, drawn once on a layer of their own and faded in
+   (nothing is redrawn as it moves) */
+.item::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    inset 0 0 0 1px rgb(246 244 240 / 0.28),
+    0 30px 60px -24px rgb(0 0 0 / 0.95);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
 }
 
 /* the frame: a hairline 9:16, the grid filling it */
@@ -197,15 +218,16 @@
   transform: translateZ(0);
 }
 
-/* its hairline, drawn over whatever is in it */
+/* its hairline, drawn over whatever is in it; it brightens when the card is pointed at */
 .frame::after {
   content: "";
   position: absolute;
   z-index: 4;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.12);
-  transition: box-shadow 0.6s var(--ease);
+  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.3);
+  opacity: 0.4;
+  transition: opacity 0.6s var(--ease);
   pointer-events: none;
 }
 
@@ -228,35 +250,47 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  padding: 14%;
+  padding: 9%;
   clip-path: none;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.22);
   text-align: center;
-  font-size: clamp(14px, 1.4vw, 22px);
+  font-size: clamp(13px, 1.25vw, 21px);
   font-weight: 300;
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
-/* the grid as Instagram has it: three across in 3:4 tiles, filling the frame inside its hairline
-   (four rows fill a 9:16 frame); pointed at, it wipes up from the foot over the logo */
-.grid {
+/* the feed coming up over the logo: pointed at, it wipes up from the foot, quickly — one clip on one
+   element, over the feed's own surface (nothing under it is redrawn as it moves) */
+.reveal {
   position: absolute;
   z-index: 2;
   inset: 0;
+  overflow: hidden;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.45s var(--ease);
+}
+
+.revealIn {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.revealOn {
+  clip-path: inset(0 0 0 0);
+}
+
+/* the grid as Instagram has it: three across in 3:4 tiles, filling the frame inside its hairline
+   (four rows fill a 9:16 frame) */
+.grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
-  overflow: hidden;
   background: #000;
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 0.5s var(--ease);
-}
-
-.gridOn {
-  clip-path: inset(0 0 0 0);
 }
 
 /* each post settles in after the wipe, a beat after the one before; its picture fills the tile,
@@ -282,18 +316,8 @@
    360 × 640 and scaled to the frame, loaded ahead so it's there at once; it wipes up over the logo,
    quickly, and back down when the pointer leaves. It's for looking at: the click goes to the card,
    which opens the account on Instagram */
-.embedWrap {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  overflow: hidden;
+.embedWrap > .revealIn {
   background: #fff;
-  clip-path: inset(100% 0 0 0);
-  transition: clip-path 0.5s var(--ease);
-}
-
-.embedOn {
-  clip-path: inset(0 0 0 0);
 }
 
 .embed {
@@ -375,14 +399,11 @@
 /* ===== pointed at: the card lifts and its edge lights ===== */
 .itemOn {
   transform: translateY(-6px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.16),
-    inset 0 0 0 1px rgb(246 244 240 / 0.28),
-    0 30px 60px -24px rgb(0 0 0 / 0.95);
 }
 
+.itemOn::after,
 .itemOn .frame::after {
-  box-shadow: inset 0 0 0 1px rgb(246 244 240 / 0.3);
+  opacity: 1;
 }
 
 .itemOn .handle {
@@ -403,7 +424,7 @@
 /* tablets: two to a turn */
 @media (max-width: 900px) {
   .deck {
-    width: min(100%, max(560px, calc((100svh - 410px) * 9 / 16 * 2 + 56px + var(--gapx))));
+    width: min(100%, max(560px, calc((100svh - 340px) * 9 / 16 * 2 + 56px + var(--gapx))));
   }
 }
 
@@ -419,9 +440,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .item,
+  .item::after,
+  .frame::after,
   .logo,
-  .grid,
-  .embedWrap,
+  .reveal,
+  .revealIn,
   .cell,
   .qArrow,
   .qArrow svg {

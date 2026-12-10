@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AnimatePresence, motion, useInView, type Transition, type Variants } from "framer-motion";
+import { AnimatePresence, motion, useInView, type Variants } from "framer-motion";
 import { EASE, EASE_CINE } from "./_shared/chrome";
 import { ACCOUNTS, instagramOf, profileEmbed, type Account } from "./_shared/data";
 import type { FeedPost } from "./_shared/instagram";
@@ -22,14 +22,15 @@ import s from "./accounts-916.module.css";
 // in a hairline, holding the brand's logo at rest (its Instagram picture, in
 // a circle; its name until we have it); name and handle underneath. Point at
 // a card and it lifts, its edge lights, and the account's own feed, as it is
-// on Instagram right now, wipes up in its frame over the logo — at once:
-// every account's feed is loaded as the section comes near, the ones not yet
-// turned to as well, so it's there the moment it's pointed at. It goes back
-// down when the pointer leaves. On a phone, where nothing is pointed at, a
-// card shows its feed while it's well in view. Only the account's real posts
-// are ever shown, never clips standing in for them. A click anywhere on the
-// card opens the account on Instagram, in a new tab (the feed itself isn't
-// touched: it's for looking at).
+// on Instagram right now, wipes up in its frame over the logo — at once: the
+// three showing load their feeds as the section comes near, and the rest
+// follow once those are in (or as soon as the way on is pointed at), so
+// they're there the moment they're turned to without all six loading
+// together. It goes back down when the pointer leaves. On a phone, where
+// nothing is pointed at, a card shows its feed while it's well in view. Only
+// the account's real posts are ever shown, never clips standing in for them.
+// A click anywhere on the card opens the account on Instagram, in a new tab
+// (the feed itself isn't touched: it's for looking at).
 //
 // The feed comes one of two ways:
 //   · Instagram's own embed of the account (the default, for now): its feed
@@ -43,6 +44,12 @@ import s from "./accounts-916.module.css";
 //     album or a reel marked in its corner as Instagram marks them. The post
 //     pointed at plays if it's a video.
 // Only real accounts are shown (demo ones hold no account of ours).
+//
+// Kept light, so it never stutters: nothing is redrawn as it moves (a turn
+// moves each card on a layer of its own; the lit edge and the lift's shadow
+// fade in from a layer of their own; the feed wipes up by one clip over its
+// own surface), the feeds load a turn at a time, and a card that has settled
+// is never clipped.
 // ===========================================================================
 
 const SHOWN = ACCOUNTS.filter((a) => !a.demo);
@@ -52,8 +59,8 @@ const ROWS = 4;
 const EMBED_W = 360;
 const EMBED_H = 640;
 
-const RISE: Transition = { type: "spring", stiffness: 80, damping: 17, mass: 1 };
 const SWAP_MS = 1500; // a turn, until the last are gone under the next
+const WARM_MS = 1200; // after the turn showing has its feeds, the rest begin to load
 const SWIPE = 48; // px across the row that turns it, on a phone
 
 // how many to a turn: three, two on a tablet, one on a phone (the CSS lays the row out the same)
@@ -75,16 +82,19 @@ const usePer = () =>
 /** where a card stands in the row, how many the row holds, which way it turned, and whether it has */
 type Cue = { col: number; per: number; dir: number; turn: boolean };
 const sweep = ({ col, per, dir }: Cue) => 0.09 * (dir > 0 ? col : per - 1 - col);
+// (shut, the clip holds nothing; open, it reaches past the card on every side, so once it has wiped
+// in the card can lift, and cast its shadow, past its place without being cut)
+const OPEN = "inset(-12% -12% -16% -12%)";
 const DECK: Variants = {
   hidden: { clipPath: "inset(100% 0% 0% 0%)", transition: { duration: 0 } },
   shown: (c: Cue) =>
     c.turn
       ? {
-          clipPath: [c.dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)", "inset(0% 0% 0% 0%)"],
+          clipPath: [c.dir > 0 ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)", OPEN],
           transition: { duration: 1.05, ease: EASE_CINE, delay: sweep(c) },
         }
-      : { clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 0 } },
-  gone: { clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 0 } },
+      : { clipPath: OPEN, transition: { duration: 0 } },
+  gone: { clipPath: OPEN, transition: { duration: 0 } },
 };
 const SETTLE: Variants = {
   hidden: (c: Cue) => ({ y: c.dir > 0 ? 56 : -56, scale: 1.03, transition: { duration: 0 } }),
@@ -136,10 +146,8 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
   }, []);
 
   const ref = useRef<HTMLElement>(null);
-  // every account's feed is brought in as the section comes within a screen of view (and kept)
+  // the section within a screen of view: the feeds begin to come in (and are kept)
   const near = useInView(ref, { once: true, margin: "0px 0px 100% 0px" });
-  // the cards rise into place as it comes into view
-  const seen = useInView(ref, { once: true, amount: 0.15 });
 
   // which three are showing, which way it last turned, and the three going under them
   const per = usePer();
@@ -147,11 +155,26 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
   const [view, setView] = useState({ page: 0, dir: 1, turn: 0 });
   const page = Math.min(view.page, pages - 1);
   const [gone, setGone] = useState<number | null>(null);
+
+  // which turns' feeds load: the one showing first, as the section comes near; the rest once its
+  // feeds are in (or the way on is pointed at), or after a while if Instagram is slow to answer
+  const [warmAll, setWarmAll] = useState(false);
+  const [firstIn, setFirstIn] = useState(0);
+  const loaded = useCallback(() => setFirstIn((n) => n + 1), []);
+  const firstCount = Math.min(per, SHOWN.length);
+  useEffect(() => {
+    if (warmAll || !near) return;
+    const t = window.setTimeout(() => setWarmAll(true), firstIn >= firstCount ? WARM_MS : WARM_MS * 5);
+    return () => window.clearTimeout(t);
+  }, [warmAll, near, firstIn, firstCount]);
+  const warm = useCallback(() => setWarmAll(true), []);
+
   const turning = useRef(false);
   const turn = useCallback(
     (d: 1 | -1) => {
       if (turning.current || pages < 2) return;
       turning.current = true;
+      setWarmAll(true); // turned: every feed may load now, and stays
       setGone(page);
       setView((v) => ({ page: (Math.min(v.page, pages - 1) + d + pages) % pages, dir: d, turn: v.turn + 1 }));
       window.setTimeout(
@@ -206,14 +229,16 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
               inert={state !== "shown"}
             >
               <motion.div className={s.settle} variants={SETTLE} custom={cue}>
-                <motion.div
-                  className={s.rise}
-                  initial={reduce ? false : { opacity: 0, y: 70, scale: 0.96 }}
-                  animate={seen ? { opacity: 1, y: 0, scale: 1 } : undefined}
-                  transition={{ ...RISE, delay: col * 0.07 }}
-                >
-                  <Card account={a} feed={feeds[a.handle]} near={near} />
-                </motion.div>
+                {/* there as the sheet comes up: no rise of their own to wait for */}
+                <div className={s.rise}>
+                  <Card
+                    account={a}
+                    feed={feeds[a.handle]}
+                    near={near}
+                    load={near && (warmAll || at === page || at === gone)}
+                    onLoaded={at === 0 ? loaded : undefined}
+                  />
+                </div>
               </motion.div>
               {/* going under the next: it goes dark */}
               <motion.span className={s.dusk} variants={DUSK} custom={cue} aria-hidden="true" />
@@ -224,7 +249,7 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
 
       {/* the way through them: back, which of how many, on */}
       {pages > 1 && (
-        <nav className={s.queue} aria-label="More accounts">
+        <nav className={s.queue} aria-label="More accounts" onPointerEnter={warm} onFocus={warm}>
           <button type="button" className={`${s.qArrow} ${s.qPrev}`} onClick={() => turn(-1)} aria-label="The accounts before">
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M10 3 5 8l5 5" />
@@ -252,7 +277,22 @@ export default function Accounts916({ reduce }: { reduce: boolean }) {
 }
 
 /** One account: a black card, its frame filled with the grid of its posts and nothing else. */
-function Card({ account: a, feed, near }: { account: Account; feed?: FeedPost[]; near: boolean }) {
+function Card({
+  account: a,
+  feed,
+  near,
+  load,
+  onLoaded,
+}: {
+  account: Account;
+  feed?: FeedPost[];
+  /** the section is near: its own posts' pictures can load */
+  near: boolean;
+  /** Instagram's embed of it can load (its turn is showing, or the rest have been let in) */
+  load: boolean;
+  /** told once its embed has loaded (the first turn's, so the rest can follow) */
+  onLoaded?: () => void;
+}) {
   const ref = useRef<HTMLAnchorElement>(null);
   const [pointed, setPointed] = useState(false);
   // on a phone (nothing to point with), a card is "pointed at" while it's well in view
@@ -304,19 +344,24 @@ function Card({ account: a, feed, near }: { account: Account; feed?: FeedPost[];
           )}
 
         {/* pointed at: Instagram's embed of the account wipes up over the logo (once it has loaded) */}
-        {count === 0 && near && scale > 0 && (
-          <span className={`${s.embedWrap} ${on && loaded ? s.embedOn : ""}`} aria-hidden="true">
-            <iframe
-              className={s.embed}
-              src={profileEmbed(a.handle)}
-              title={`${a.name}'s feed on Instagram`}
-              width={EMBED_W}
-              height={EMBED_H}
-              scrolling="no"
-              tabIndex={-1}
-              style={{ transform: `scale(${scale})` }}
-              onLoad={() => setLoaded(true)}
-            />
+        {count === 0 && load && scale > 0 && (
+          <span className={`${s.reveal} ${s.embedWrap} ${on && loaded ? s.revealOn : ""}`} aria-hidden="true">
+            <span className={s.revealIn}>
+              <iframe
+                className={s.embed}
+                src={profileEmbed(a.handle)}
+                title={`${a.name}'s feed on Instagram`}
+                width={EMBED_W}
+                height={EMBED_H}
+                scrolling="no"
+                tabIndex={-1}
+                style={{ transform: `scale(${scale})` }}
+                onLoad={() => {
+                  setLoaded(true);
+                  onLoaded?.();
+                }}
+              />
+            </span>
           </span>
         )}
 
@@ -324,18 +369,20 @@ function Card({ account: a, feed, near }: { account: Account; feed?: FeedPost[];
             wipes up from the foot of the frame over the logo, and fills it (an account with fewer than
             twelve leaves the rest dark, as Instagram does) */}
         {count > 0 && (
-          <span className={`${s.grid} ${on ? s.gridOn : ""}`} style={{ gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))` }} aria-hidden="true">
-            {own.map((post, i) => (
-              <span
-                key={post.id}
-                className={s.cell}
-                style={{ transitionDelay: on ? `${0.08 + (i % 3) * 0.03 + Math.floor(i / 3) * 0.04}s` : "0s" }}
-                onPointerEnter={() => setPlay(i)}
-              >
-                {near && <Post post={post} play={on && play === i} />}
-                {post.kind !== "photo" && <Mark kind={post.kind} />}
-              </span>
-            ))}
+          <span className={`${s.reveal} ${on ? s.revealOn : ""}`} aria-hidden="true">
+            <span className={`${s.revealIn} ${s.grid} ${on ? s.gridOn : ""}`} style={{ gridTemplateRows: `repeat(${ROWS}, minmax(0, 1fr))` }}>
+              {own.map((post, i) => (
+                <span
+                  key={post.id}
+                  className={s.cell}
+                  style={{ transitionDelay: on ? `${0.08 + (i % 3) * 0.03 + Math.floor(i / 3) * 0.04}s` : "0s" }}
+                  onPointerEnter={() => setPlay(i)}
+                >
+                  {near && <Post post={post} play={on && play === i} />}
+                  {post.kind !== "photo" && <Mark kind={post.kind} />}
+                </span>
+              ))}
+            </span>
           </span>
         )}
       </span>

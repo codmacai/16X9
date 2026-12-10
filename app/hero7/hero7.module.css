@@ -49,3 +49,14 @@
     gap: 14px;
   }
 }
+
+/* the formats' x, set for Arial: the Archivo fitting pulls it into its figures (hero2.module.css,
+   .fmtX), and Arial's wider x then touches them. Here it stands off both sides by what a figure
+   stands off the next (about 0.065em of clear space), the 1 after it included. */
+.brand [data-next][data-next] {
+  margin: 0 0.045em 0 0.055em;
+}
+
+.brand [data-next="1"][data-next] {
+  margin-right: 0.02em;
+}

@@ -1,0 +1,170 @@
+/* HERO 8 — the way on from the entrance: "Let's talk" and the menu, at the top right, level with
+   the logo where it comes to rest (chooser.tsx's IntroLogo: the same corner margin and height).
+   Nothing behind them: they sit straight on the page, in ink on the paper and in paper on the dark. */
+
+.end {
+  --pad: clamp(20px, 3.4vw, 48px); /* the logo's own margin from the corner */
+  --logo-h: calc(clamp(92px, 8vw, 132px) * 600 / 1244); /* the docked logo's height */
+  position: absolute;
+  z-index: 30;
+  top: var(--pad);
+  right: var(--pad);
+  height: var(--logo-h);
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 32px);
+  background: transparent;
+  color: #090909;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transition: color 0.5s ease;
+}
+
+/* over the films and Beyond's dark: paper */
+[data-dark] .end {
+  color: #f6f4f0;
+}
+
+.talk {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* the words roll over on hover */
+.talkRoll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  height: 1.3em;
+  line-height: 1.3em;
+}
+
+.talkRoll span {
+  grid-area: 1 / 1;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.talkRoll span + span {
+  transform: translateY(105%);
+}
+
+.talk:hover .talkRoll span {
+  transform: translateY(-105%);
+}
+
+.talk:hover .talkRoll span + span {
+  transform: none;
+}
+
+.talkArrow {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 12px;
+  letter-spacing: 0;
+  isolation: isolate;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* its ring, in the current colour; filled on hover, the arrow knocked out of it */
+.talkArrow::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid currentColor;
+  border-radius: inherit;
+  opacity: 0.4;
+  transition:
+    opacity 0.5s ease,
+    background-color 0.5s ease;
+}
+
+.talk:hover .talkArrow {
+  transform: rotate(45deg);
+  color: #f6f4f0;
+}
+
+.talk:hover .talkArrow::before {
+  opacity: 1;
+  background: #090909;
+}
+
+[data-dark] .talk:hover .talkArrow {
+  color: #090909;
+}
+
+[data-dark] .talk:hover .talkArrow::before {
+  background: #f6f4f0;
+}
+
+/* two lines, the second shorter; they meet on hover */
+.burger {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.burger span {
+  position: absolute;
+  right: 6px;
+  height: 1.5px;
+  background: currentColor;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.burger span:first-child {
+  top: 15px;
+  width: 28px;
+}
+
+.burger span:last-child {
+  top: 23px;
+  width: 18px;
+}
+
+.burger:hover span:last-child {
+  width: 28px;
+}
+
+.talk:focus-visible,
+.burger:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* the menu: the drawer, over everything */
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+}
+
+/* a phone: the arrow alone says it */
+@media (max-width: 480px) {
+  .talkRoll {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talkRoll span,
+  .talkArrow,
+  .talkArrow::before,
+  .burger span {
+    transition: none;
+  }
+}

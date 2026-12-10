@@ -1,16 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { resolveVariant, type HeroVariant } from "@/components/Hero-config";
 import { HOME_KEY } from "../work/_shared/chrome";
 import { WALL_16X9 } from "../work/_shared/data";
 import { leaveDoor } from "../work/_shared/door";
 import { type FormatKey } from "../hero13/formats";
-import Chooser, { LOGO_T } from "../hero2/chooser";
+import Chooser, { EASE, EASE_CINE, LOGO_T } from "../hero2/chooser";
+import Drawer from "../hero11/drawer";
+import { talkHref } from "../talk/href";
 import styles from "../hero2/hero2.module.css";
 import own from "../hero7/hero7.module.css";
+import nav from "./nav.module.css";
 
 // ===========================================================================
 // HERO 8 — hero 7, in Beyond's dark. 16x9 and 9x16 open on their walls of
@@ -31,6 +35,9 @@ import own from "../hero7/hero7.module.css";
 // their categories (work/beyond.tsx): through the door, straight into the work.
 //
 // Clicking a word goes on to that format's work (/work?format=…), as in hero 7.
+//
+// At the top, nothing behind them: the logo comes to rest in the corner, and
+// "Let's talk" (/talk) and the menu come in across from it as it lands.
 // ===========================================================================
 
 const HEADLINE = "Stories beyond the frame";
@@ -113,6 +120,16 @@ function Home({ variant }: { variant: HeroVariant }) {
     [ready, reduce, room, router]
   );
 
+  // the menu: the drawer over the page; Esc closes it
+  const [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
+
   return (
     <section
       className={`${styles.page} ${own.brand}`}
@@ -145,6 +162,58 @@ function Home({ variant }: { variant: HeroVariant }) {
         luxe
         outline
       />
+
+      {/* ================= the way on: Let's talk and the menu, level with the logo ================= */}
+      <motion.nav
+        className={nav.end}
+        aria-label="Studio"
+        initial={reduce ? false : { opacity: 0, y: -8 }}
+        // in as the logo glides to its corner; out with the words as a format is gone into
+        animate={
+          room
+            ? { opacity: 0, y: 0, transition: { duration: 0.4, ease: EASE } }
+            : { opacity: 1, y: 0, transition: reduce ? { duration: 0 } : { delay: LOGO_T.dock + 0.35, duration: 0.9, ease: EASE } }
+        }
+        style={{ pointerEvents: room ? "none" : undefined }}
+      >
+        <Link href={talkHref(null)} className={nav.talk}>
+          <span className={nav.talkRoll}>
+            <span>Let&apos;s talk</span>
+            <span aria-hidden="true">Let&apos;s talk</span>
+          </span>
+          <span className={nav.talkArrow} aria-hidden="true">
+            ↗
+          </span>
+        </Link>
+        <button
+          type="button"
+          className={nav.burger}
+          onClick={() => setMenu(true)}
+          aria-label="Open menu"
+          aria-expanded={menu}
+          aria-controls="hero12-menu"
+        >
+          <span />
+          <span />
+        </button>
+      </motion.nav>
+
+      <AnimatePresence>
+        {menu && (
+          <motion.div
+            key="menu"
+            className={nav.menu}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            initial={reduce ? false : { clipPath: "inset(0% 0% 100% 0%)" }}
+            animate={{ clipPath: "inset(0% 0% 0% 0%)", transition: { duration: 0.9, ease: EASE_CINE } }}
+            exit={{ clipPath: "inset(0% 0% 100% 0%)", transition: { duration: reduce ? 0 : 0.7, ease: EASE_CINE } }}
+          >
+            <Drawer onClose={closeMenu} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
